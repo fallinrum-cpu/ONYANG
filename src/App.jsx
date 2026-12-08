@@ -7,7 +7,7 @@ import {
   Sun, UserPlus, Trash2, Edit3, BarChart3, AlertTriangle,
   Download, Award, Send, Camera, Phone, Cake, Globe, Loader2, Settings,
   Gamepad2, Trophy, RotateCcw, Clock, ShieldCheck, Users, Gift, Play, Plus, Check,
-  Bell
+  Bell, Megaphone
 } from 'lucide-react';
 import { requestAndSaveFcmToken, listenForegroundMessages } from './fcm';
 
@@ -31,9 +31,9 @@ const CHURCH_LINKS = {
   homepage: "https://www.oych.org/",
   youtube: "https://www.youtube.com/@oychurch",
   instagram: "https://www.instagram.com/do_bbyyyyyyyyy?exln=N2hwc2FjZ2NsYjI4",
-  adminPin: "0852",    // 교사 · 목사님 전용 (여기서 직접 수정 가능)
-  praisePin: "2222",   // 찬양팀 학생 전용 (여기서 직접 수정 가능)
-  officerPin: "2468"   // 학생 임원 전용 (여기서 직접 수정 가능)
+  adminPin: "0852",    // 교사 · 목사님 전용
+  praisePin: "2222",   // 찬양팀 학생 전용
+  officerPin: "2468"   // 학생 임원 전용
 };
 
 const app = initializeApp(firebaseConfig);
@@ -282,6 +282,11 @@ const MERGE_LEVELS = [
 
 const INITIAL_PUBLIC_DATA = {
   season: 'creation',
+  notice: {
+    active: true,
+    title: '이번 주일 예배 및 소그룹 모임 안내',
+    content: '이번 주일 예배는 오전 11시 청소년부실에서 드립니다.\n예배 후 학년별 소그룹 모임과 퀴즈 시상이 있으니 성경책과 필기도구를 지참해 주세요!'
+  },
   praises: [
     { id: 1, title: '함께 지어져 가네', artist: '청소년부 찬양팀', key: '이번 달 찬양', url: 'https://www.youtube.com/watch?v=TtH4qHWdTto&list=RDTtH4qHWdTto&start_radio=1' },
     { id: 2, title: '우리가 의지하는 주의 사랑', artist: '청소년부 찬양팀', key: '이번 달 찬양', url: 'https://www.youtube.com/watch?v=IEBTRN-txPU&list=RDIEBTRN-txPU&start_radio=1' },
@@ -322,11 +327,13 @@ const INITIAL_PUBLIC_DATA = {
     passage: '에베소서 2:22',
     questions: [
       {
+        type: 'choice',
         q: '우리가 그리스도 예수 안에서 함께 지어져 가는 목적은 무엇인가요?',
         options: ['세상의 큰 건물', '하나님이 거하실 처소', '우리만의 동아리', '유명한 학교'],
         answer: 1
       },
       {
+        type: 'choice',
         q: '함께 지어져 가는 과정에서 우리를 하나로 묶어주시는 분은 누구신가요?',
         options: ['우리의 노력', '성령님', '친구들의 인기', '시간의 흐름'],
         answer: 1
@@ -337,6 +344,7 @@ const INITIAL_PUBLIC_DATA = {
   gameRanking: [],
   doveRanking: [],
   babelRanking: [],
+  blockRanking: [],
   luckyEvent: {
     active: false,
     prizeName: '빙그레 바나나우유 🍌',
@@ -422,6 +430,18 @@ const extractCurrentMonthBirthdays = (classesObj) => {
     month: currentMonth,
     list: list.map(({ grade, name, birth }) => ({ grade, name, birth }))
   };
+};
+
+// 주관식 정답 판정 헬퍼 (쉼표 구분 복수 정답 및 공백·대소문자 보정)
+const checkShortAnswer = (userRaw, expectedRaw) => {
+  const normalize = (s) => String(s || '').replace(/\s+/g, '').toLowerCase();
+  const userNorm = normalize(userRaw);
+  if (!userNorm) return false;
+  const acceptedList = String(expectedRaw || '')
+    .split(',')
+    .map((item) => normalize(item))
+    .filter(Boolean);
+  return acceptedList.includes(userNorm);
 };
 
 // ==========================================
@@ -594,7 +614,7 @@ function FullscreenVerseCard({ verseObj, onClose, onHideToday }) {
 }
 
 // ==========================================
-// 8. 절기별 낙하 이펙트 오버레이 (GPU 가속 & 입자 경량화)
+// 8. 절기별 낙하 이펙트 오버레이
 // ==========================================
 function SeasonEffectOverlay({ type }) {
   const particles = useMemo(() => {
@@ -1751,15 +1771,455 @@ function BabelTowerGame({ rankings, onSaveScore }) {
 }
 
 // ==========================================
-// 9-D. 게임 3종 통합 컨테이너 화면
+// 9-D. 게임 4: 🧩 블록 핏 (8×8 배치형 블록 퍼즐)
+// ==========================================
+const BLOCK_SHAPES = [
+  { cells: [[0, 0]], color: '#f59e0b' },
+  { cells: [[0, 0], [0, 1]], color: '#10b981' },
+  { cells: [[0, 0], [1, 0]], color: '#10b981' },
+  { cells: [[0, 0], [0, 1], [0, 2]], color: '#06b6d4' },
+  { cells: [[0, 0], [1, 0], [2, 0]], color: '#06b6d4' },
+  { cells: [[0, 0], [0, 1], [0, 2], [0, 3]], color: '#3b82f6' },
+  { cells: [[0, 0], [1, 0], [2, 0], [3, 0]], color: '#3b82f6' },
+  { cells: [[0, 0], [0, 1], [1, 0], [1, 1]], color: '#8b5cf6' },
+  { cells: [[0, 0], [1, 0], [1, 1]], color: '#ec4899' },
+  { cells: [[0, 1], [1, 0], [1, 1]], color: '#ec4899' },
+  { cells: [[0, 0], [0, 1], [1, 0]], color: '#ec4899' },
+  { cells: [[0, 0], [0, 1], [1, 1]], color: '#ec4899' },
+  { cells: [[0, 0], [1, 0], [2, 0], [2, 1]], color: '#f97316' },
+  { cells: [[0, 0], [0, 1], [0, 2], [1, 0]], color: '#f97316' },
+  { cells: [[0, 0], [0, 1], [0, 2], [1, 1]], color: '#14b8a6' },
+  { cells: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]], color: '#e11d48' }
+];
+
+const createEmptyBlockGrid = () => Array.from({ length: 8 }, () => Array(8).fill(null));
+
+const createRandomTray = () =>
+  Array.from({ length: 3 }, (_, idx) => {
+    const spec = BLOCK_SHAPES[Math.floor(Math.random() * BLOCK_SHAPES.length)];
+    const rows = Math.max(...spec.cells.map((c) => c[0])) + 1;
+    const cols = Math.max(...spec.cells.map((c) => c[1])) + 1;
+    return {
+      uid: `${Date.now()}_${idx}_${Math.random()}`,
+      cells: spec.cells,
+      color: spec.color,
+      rows,
+      cols,
+      used: false
+    };
+  });
+
+const canPlaceBlockAt = (grid, piece, r0, c0) => {
+  for (const [dr, dc] of piece.cells) {
+    const r = r0 + dr;
+    const c = c0 + dc;
+    if (r < 0 || r >= 8 || c < 0 || c >= 8) return false;
+    if (grid[r][c] !== null) return false;
+  }
+  return true;
+};
+
+const hasAnyValidMove = (grid, tray) => {
+  const remaining = tray.filter((p) => !p.used);
+  if (remaining.length === 0) return true;
+  for (const piece of remaining) {
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        if (canPlaceBlockAt(grid, piece, r, c)) return true;
+      }
+    }
+  }
+  return false;
+};
+
+function BlockFitGame({ rankings, onSaveScore }) {
+  const boardRef = useRef(null);
+  const gridRef = useRef(createEmptyBlockGrid());
+  const trayRef = useRef(createRandomTray());
+  const scoreRef = useRef(0);
+  const comboRef = useRef(0);
+  const dragRef = useRef(null);
+
+  const [grid, setGrid] = useState(gridRef.current);
+  const [tray, setTray] = useState(trayRef.current);
+  const [score, setScore] = useState(0);
+  const [combo, setCombo] = useState(0);
+  const [dragState, setDragState] = useState(null);
+  const [gameOver, setGameOver] = useState(false);
+  const [playerName, setPlayerName] = useState('');
+  const [scoreSaved, setScoreSaved] = useState(false);
+
+  const resetGame = () => {
+    const nextGrid = createEmptyBlockGrid();
+    const nextTray = createRandomTray();
+    gridRef.current = nextGrid;
+    trayRef.current = nextTray;
+    scoreRef.current = 0;
+    comboRef.current = 0;
+    dragRef.current = null;
+    setGrid(nextGrid);
+    setTray(nextTray);
+    setScore(0);
+    setCombo(0);
+    setDragState(null);
+    setGameOver(false);
+    setScoreSaved(false);
+  };
+
+  const computeDropAnchor = (piece, clientX, clientY) => {
+    const el = boardRef.current;
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    const cellSize = rect.width / 8;
+    const liftY = cellSize * 1.45;
+    const targetCenterX = clientX;
+    const targetCenterY = clientY - liftY;
+    const topLeftX = targetCenterX - (piece.cols * cellSize) / 2;
+    const topLeftY = targetCenterY - (piece.rows * cellSize) / 2;
+    const c0 = Math.round((topLeftX - rect.left) / cellSize);
+    const r0 = Math.round((topLeftY - rect.top) / cellSize);
+    const valid = canPlaceBlockAt(gridRef.current, piece, r0, c0);
+    return { r0, c0, valid, cellSize };
+  };
+
+  const handlePiecePointerDown = (e, pieceIndex) => {
+    if (gameOver) return;
+    const piece = trayRef.current[pieceIndex];
+    if (!piece || piece.used) return;
+    if (e.cancelable) e.preventDefault();
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch (_) {}
+
+    const anchor = computeDropAnchor(piece, e.clientX, e.clientY);
+    const nextDrag = {
+      pieceIndex,
+      piece,
+      clientX: e.clientX,
+      clientY: e.clientY,
+      anchor
+    };
+    dragRef.current = nextDrag;
+    setDragState(nextDrag);
+  };
+
+  const handlePiecePointerMove = (e) => {
+    const cur = dragRef.current;
+    if (!cur) return;
+    if (e.cancelable) e.preventDefault();
+    const anchor = computeDropAnchor(cur.piece, e.clientX, e.clientY);
+    const nextDrag = {
+      ...cur,
+      clientX: e.clientX,
+      clientY: e.clientY,
+      anchor
+    };
+    dragRef.current = nextDrag;
+    setDragState(nextDrag);
+  };
+
+  const handlePiecePointerUp = (e) => {
+    const cur = dragRef.current;
+    if (!cur) return;
+    dragRef.current = null;
+    setDragState(null);
+
+    const anchor = computeDropAnchor(cur.piece, e.clientX, e.clientY);
+    if (!anchor || !anchor.valid) return;
+
+    const nextGrid = gridRef.current.map((row) => [...row]);
+    for (const [dr, dc] of cur.piece.cells) {
+      nextGrid[anchor.r0 + dr][anchor.c0 + dc] = cur.piece.color;
+    }
+
+    const fullRows = [];
+    const fullCols = [];
+    for (let r = 0; r < 8; r++) {
+      if (nextGrid[r].every((cell) => cell !== null)) fullRows.push(r);
+    }
+    for (let c = 0; c < 8; c++) {
+      let colFull = true;
+      for (let r = 0; r < 8; r++) {
+        if (nextGrid[r][c] === null) {
+          colFull = false;
+          break;
+        }
+      }
+      if (colFull) fullCols.push(c);
+    }
+
+    const linesCleared = fullRows.length + fullCols.length;
+    if (linesCleared > 0) {
+      for (const r of fullRows) {
+        for (let c = 0; c < 8; c++) nextGrid[r][c] = null;
+      }
+      for (const c of fullCols) {
+        for (let r = 0; r < 8; r++) nextGrid[r][c] = null;
+      }
+      comboRef.current += 1;
+    } else {
+      comboRef.current = 0;
+    }
+
+    const placedPts = cur.piece.cells.length * 10;
+    const linePts = linesCleared > 0 ? linesCleared * 100 + (linesCleared - 1) * 60 + (comboRef.current - 1) * 40 : 0;
+    scoreRef.current += placedPts + linePts;
+
+    let nextTray = trayRef.current.map((p, idx) =>
+      idx === cur.pieceIndex ? { ...p, used: true } : p
+    );
+    if (nextTray.every((p) => p.used)) {
+      nextTray = createRandomTray();
+    }
+
+    gridRef.current = nextGrid;
+    trayRef.current = nextTray;
+    setGrid(nextGrid);
+    setTray(nextTray);
+    setScore(scoreRef.current);
+    setCombo(comboRef.current);
+
+    if (!hasAnyValidMove(nextGrid, nextTray)) {
+      setGameOver(true);
+    }
+  };
+
+  const ghostSet = useMemo(() => {
+    const map = new Map();
+    if (!dragState || !dragState.anchor) return map;
+    const { r0, c0, valid } = dragState.anchor;
+    for (const [dr, dc] of dragState.piece.cells) {
+      const r = r0 + dr;
+      const c = c0 + dc;
+      if (r >= 0 && r < 8 && c >= 0 && c < 8) {
+        map.set(`${r}_${c}`, valid ? 'valid' : 'invalid');
+      }
+    }
+    return map;
+  }, [dragState]);
+
+  const handleRecordSubmit = (e) => {
+    e.preventDefault();
+    if (!playerName.trim() || score <= 0) return;
+    onSaveScore(playerName.trim(), score);
+    setScoreSaved(true);
+  };
+
+  return (
+    <div className="space-y-3 select-none">
+      <div className="bg-slate-900 text-white p-3.5 rounded-2xl flex items-center justify-between shadow-md">
+        <div>
+          <div className="text-[10px] text-amber-300 font-bold flex items-center gap-1.5">
+            <span>블록 핏 퍼즐 점수</span>
+            {combo > 0 && (
+              <span className="px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 text-[9px]">
+                {combo}연속 줄완성!
+              </span>
+            )}
+          </div>
+          <div className="text-xl font-extrabold">{score.toLocaleString()}점</div>
+        </div>
+        <button
+          type="button"
+          onClick={resetGame}
+          className="flex items-center gap-1 text-xs font-bold bg-white/15 px-3 py-1.5 rounded-xl hover:bg-white/25"
+        >
+          <RotateCcw className="w-3.5 h-3.5" /> 다시 시작
+        </button>
+      </div>
+
+      <div className="relative bg-slate-900 p-2.5 rounded-3xl shadow-inner border-2 border-slate-800">
+        <div
+          ref={boardRef}
+          className="grid grid-cols-8 gap-1 aspect-square w-full bg-slate-800/90 p-1.5 rounded-2xl"
+        >
+          {grid.map((row, r) =>
+            row.map((cellColor, c) => {
+              const ghost = ghostSet.get(`${r}_${c}`);
+              let bgStyle = cellColor || '#1e293b';
+              let extraClass = '';
+              if (!cellColor && ghost === 'valid') {
+                bgStyle = dragState.piece.color;
+                extraClass = 'opacity-45 scale-[0.96]';
+              } else if (ghost === 'invalid') {
+                extraClass = 'ring-2 ring-rose-400/80';
+              }
+              return (
+                <div
+                  key={`${r}_${c}`}
+                  style={{ backgroundColor: bgStyle }}
+                  className={`rounded-md transition-transform duration-75 ${
+                    cellColor ? 'shadow-2xs border border-white/25' : 'border border-slate-700/60'
+                  } ${extraClass}`}
+                />
+              );
+            })
+          )}
+        </div>
+
+        {gameOver && (
+          <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-xs rounded-3xl flex items-center justify-center p-4 z-10">
+            <div className="bg-white rounded-3xl p-5 w-full max-w-xs text-center space-y-3 shadow-2xl">
+              <div className="text-2xl">🧩</div>
+              <h3 className="text-lg font-extrabold text-slate-900">더 이상 놓을 곳이 없어요!</h3>
+              <div className="text-3xl font-black text-indigo-600">{score.toLocaleString()}점</div>
+
+              {score > 0 && !scoreSaved ? (
+                <form onSubmit={handleRecordSubmit} className="space-y-2 pt-1">
+                  <input
+                    type="text"
+                    required
+                    placeholder="학년 이름 (예: 중2 이주원)"
+                    value={playerName}
+                    onChange={(e) => setPlayerName(e.target.value)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-center font-bold"
+                  />
+                  <button type="submit" className="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">
+                    🏆 블록 핏 명예의 전당 등록하기
+                  </button>
+                </form>
+              ) : scoreSaved ? (
+                <p className="text-xs font-bold text-emerald-700 bg-emerald-50 py-2 rounded-xl">
+                  ✨ {playerName} 친구의 {score.toLocaleString()}점 등록 완료!
+                </p>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={resetGame}
+                className="w-full py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold"
+              >
+                다시 도전하기
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 하단 3개 블록 대기칸 */}
+      <div className="bg-white/95 backdrop-blur-md p-3 rounded-2xl border border-white shadow-2xs">
+        <div className="text-[10px] font-bold text-slate-400 text-center mb-2">
+          블록을 손가락으로 끌어 위 보드 빈칸에 놓으세요 (가로·세로 한 줄 완성 시 제거)
+        </div>
+        <div className="grid grid-cols-3 gap-2 h-24">
+          {tray.map((piece, idx) => {
+            const isDraggingThis = dragState?.pieceIndex === idx;
+            return (
+              <div
+                key={piece.uid}
+                onPointerDown={(e) => handlePiecePointerDown(e, idx)}
+                onPointerMove={handlePiecePointerMove}
+                onPointerUp={handlePiecePointerUp}
+                onPointerCancel={handlePiecePointerUp}
+                className={`rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center touch-none cursor-grab active:cursor-grabbing ${
+                  piece.used ? 'opacity-0 pointer-events-none' : isDraggingThis ? 'opacity-25' : ''
+                }`}
+              >
+                {!piece.used && (
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateRows: `repeat(${piece.rows}, 15px)`,
+                      gridTemplateColumns: `repeat(${piece.cols}, 15px)`,
+                      gap: '2px'
+                    }}
+                  >
+                    {Array.from({ length: piece.rows }).map((_, r) =>
+                      Array.from({ length: piece.cols }).map((__, c) => {
+                        const filled = piece.cells.some((cell) => cell[0] === r && cell[1] === c);
+                        return (
+                          <div
+                            key={`${r}_${c}`}
+                            style={{ backgroundColor: filled ? piece.color : 'transparent' }}
+                            className={filled ? 'rounded-[3px] border border-white/40 shadow-2xs' : ''}
+                          />
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 손가락 위 떠다니는 드래그 미리보기 */}
+      {dragState && (
+        <div
+          style={{
+            position: 'fixed',
+            left: dragState.clientX,
+            top: dragState.clientY - (dragState.anchor?.cellSize || 34) * 1.45,
+            transform: 'translate(-50%, -50%)',
+            pointerEvents: 'none',
+            zIndex: 60
+          }}
+        >
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateRows: `repeat(${dragState.piece.rows}, ${Math.round((dragState.anchor?.cellSize || 34) * 0.9)}px)`,
+              gridTemplateColumns: `repeat(${dragState.piece.cols}, ${Math.round((dragState.anchor?.cellSize || 34) * 0.9)}px)`,
+              gap: '3px'
+            }}
+          >
+            {Array.from({ length: dragState.piece.rows }).map((_, r) =>
+              Array.from({ length: dragState.piece.cols }).map((__, c) => {
+                const filled = dragState.piece.cells.some((cell) => cell[0] === r && cell[1] === c);
+                return (
+                  <div
+                    key={`${r}_${c}`}
+                    style={{ backgroundColor: filled ? dragState.piece.color : 'transparent' }}
+                    className={filled ? 'rounded-md border border-white/60 shadow-lg' : ''}
+                  />
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
+        <div className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+          <Trophy className="w-4 h-4 text-indigo-500" /> 블록 핏 최고 기록 TOP 5
+        </div>
+        {rankings.length > 0 ? (
+          <div className="space-y-1.5">
+            {rankings.slice(0, 5).map((r, idx) => (
+              <div key={idx} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-slate-50">
+                <div className="flex items-center gap-2">
+                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold ${
+                    idx === 0 ? 'bg-amber-400 text-white' : idx === 1 ? 'bg-slate-400 text-white' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-slate-600'
+                  }`}>
+                    {idx + 1}
+                  </span>
+                  <span className="font-bold text-slate-800">{r.name}</span>
+                </div>
+                <span className="font-extrabold text-indigo-700">{r.score.toLocaleString()}점</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-slate-500">아직 등록된 기록이 없습니다. 첫 번째 퍼즐 마스터에 도전해 보세요!</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ==========================================
+// 9-E. 게임 4종 통합 컨테이너 화면
 // ==========================================
 function MiniGameCenter({
   crownRankings,
   doveRankings,
   babelRankings,
+  blockRankings,
   onSaveCrown,
   onSaveDove,
   onSaveBabel,
+  onSaveBlock,
   onBack
 }) {
   const [selectedGame, setSelectedGame] = useState('crown');
@@ -1779,36 +2239,46 @@ function MiniGameCenter({
         </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-1.5 bg-white/85 backdrop-blur-md p-1.5 rounded-2xl border border-white shadow-2xs">
+      <div className="grid grid-cols-4 gap-1 bg-white/85 backdrop-blur-md p-1.5 rounded-2xl border border-white shadow-2xs">
         <button
           onClick={() => setSelectedGame('crown')}
-          className={`py-2.5 px-1.5 rounded-xl text-[11px] font-extrabold transition flex items-center justify-center gap-1 ${
+          className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold transition flex items-center justify-center gap-0.5 ${
             selectedGame === 'crown'
               ? 'bg-emerald-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          <span>👑</span> 면류관 만들기
+          <span>👑</span> 면류관
         </button>
         <button
           onClick={() => setSelectedGame('dove')}
-          className={`py-2.5 px-1.5 rounded-xl text-[11px] font-extrabold transition flex items-center justify-center gap-1 ${
+          className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold transition flex items-center justify-center gap-0.5 ${
             selectedGame === 'dove'
               ? 'bg-sky-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          <span>🕊️</span> 성령의 비둘기
+          <span>🕊️</span> 비둘기
         </button>
         <button
           onClick={() => setSelectedGame('babel')}
-          className={`py-2.5 px-1.5 rounded-xl text-[11px] font-extrabold transition flex items-center justify-center gap-1 ${
+          className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold transition flex items-center justify-center gap-0.5 ${
             selectedGame === 'babel'
               ? 'bg-amber-500 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          <span>🗼</span> 바벨탑 쌓기
+          <span>🗼</span> 바벨탑
+        </button>
+        <button
+          onClick={() => setSelectedGame('block')}
+          className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold transition flex items-center justify-center gap-0.5 ${
+            selectedGame === 'block'
+              ? 'bg-indigo-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <span>🧩</span> 블록핏
         </button>
       </div>
 
@@ -1820,6 +2290,9 @@ function MiniGameCenter({
       )}
       {selectedGame === 'babel' && (
         <BabelTowerGame rankings={babelRankings} onSaveScore={onSaveBabel} />
+      )}
+      {selectedGame === 'block' && (
+        <BlockFitGame rankings={blockRankings} onSaveScore={onSaveBlock} />
       )}
     </div>
   );
@@ -1835,6 +2308,12 @@ export default function App() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [activeTab, setActiveTab] = useState('home');
   const [showVerseCard, setShowVerseCard] = useState(false);
+
+  // 공지사항 상세 팝업 & 관리자 입력 상태
+  const [showNoticePopup, setShowNoticePopup] = useState(false);
+  const [noticeActiveInput, setNoticeActiveInput] = useState(true);
+  const [noticeTitleInput, setNoticeTitleInput] = useState('');
+  const [noticeContentInput, setNoticeContentInput] = useState('');
 
   // 알림 팝업 & 종 버튼 상태
   const [showWelcomeBellPopup, setShowWelcomeBellPopup] = useState(false);
@@ -1863,11 +2342,14 @@ export default function App() {
   const [pinError, setPinError] = useState(false);
   const [authRoles, setAuthRoles] = useState({ admin: false, praise: false, officer: false });
 
+  // 찬양 관리 및 개별 곡 수정 상태
   const [isEditingPraise, setIsEditingPraise] = useState(false);
+  const [newSong, setNewSong] = useState({ title: '', artist: '', key: '', url: '' });
+  const [editingSongId, setEditingSongId] = useState(null);
+  const [editSongForm, setEditSongForm] = useState({ title: '', artist: '', key: '', url: '' });
+
   const [isEditingOrder, setIsEditingOrder] = useState(false);
   const [isEditingCalendar, setIsEditingCalendar] = useState(false);
-
-  const [newSong, setNewSong] = useState({ title: '', artist: '', key: '', url: '' });
 
   const [adminTab, setAdminTab] = useState('attendance');
   const [selectedClassId, setSelectedClassId] = useState(null);
@@ -1886,6 +2368,7 @@ export default function App() {
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [selectedPhotoIdx, setSelectedPhotoIdx] = useState(0);
 
+  // 말씀 퀴즈 풀이 및 출제(객관식/주관식) 상태
   const [quizStudentName, setQuizStudentName] = useState('');
   const [quizAnswers, setQuizAnswers] = useState({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
@@ -1893,12 +2376,11 @@ export default function App() {
   const [newQuizTitle, setNewQuizTitle] = useState('');
   const [newQuizPassage, setNewQuizPassage] = useState('');
   const [draftQuestions, setDraftQuestions] = useState([
-    { q: '', options: ['', '', '', ''], answer: 0 }
+    { type: 'choice', q: '', options: ['', '', '', ''], answer: 0, textAnswer: '' }
   ]);
 
   const touchStartRef = useRef({ x: 0, y: 0, active: false, mode: 'nav' });
 
-  // 메뉴/상세 화면 전환 시 스크롤 위치를 맨 위로 초기화
   useEffect(() => {
     try {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -1970,9 +2452,13 @@ export default function App() {
   };
 
   // ==========================================
-  // 뒤로 가기 공통 핸들러 (앱 내부 상태만으로 한 단계씩 복귀)
+  // 뒤로 가기 공통 핸들러
   // ==========================================
   const handleGoBack = () => {
+    if (showNoticePopup) {
+      setShowNoticePopup(false);
+      return;
+    }
     if (selectedPhoto) {
       setSelectedPhoto(null);
       setSelectedPhotoIdx(0);
@@ -1994,6 +2480,7 @@ export default function App() {
       setActiveTab('home');
       setSelectedClassId(null);
       setIsEditingPraise(false);
+      setEditingSongId(null);
       setIsEditingOrder(false);
       setIsEditingCalendar(false);
     }
@@ -2044,7 +2531,7 @@ export default function App() {
   };
 
   // ==========================================
-  // Firebase 실시간 구독 + 데이터 자동 초기화 완벽 차단
+  // Firebase 실시간 구독
   // ==========================================
   useEffect(() => {
     let isFirstCheckDone = false;
@@ -2055,6 +2542,7 @@ export default function App() {
         if (snapshot.exists()) {
           const raw = snapshot.data();
           const mergedLucky = raw.luckyEvent ?? INITIAL_PUBLIC_DATA.luckyEvent;
+          const mergedNotice = raw.notice ?? INITIAL_PUBLIC_DATA.notice;
 
           let orderData = raw.worshipOrder ?? INITIAL_PUBLIC_DATA.worshipOrder;
           const currentWeekKey = getMondayWeekKey();
@@ -2085,6 +2573,7 @@ export default function App() {
           setPublicData((prev) => ({
             ...prev,
             season: raw.season ?? prev.season,
+            notice: mergedNotice,
             praises: raw.praises ?? prev.praises,
             calendar: raw.calendar ?? prev.calendar,
             worshipOrder: orderData,
@@ -2093,9 +2582,13 @@ export default function App() {
             gameRanking: raw.gameRanking ?? prev.gameRanking,
             doveRanking: raw.doveRanking ?? prev.doveRanking,
             babelRanking: raw.babelRanking ?? prev.babelRanking,
+            blockRanking: raw.blockRanking ?? prev.blockRanking,
             luckyEvent: mergedLucky,
             monthlyBirthdays: raw.monthlyBirthdays ?? prev.monthlyBirthdays
           }));
+          setNoticeActiveInput(mergedNotice.active !== false);
+          setNoticeTitleInput(mergedNotice.title || '');
+          setNoticeContentInput(mergedNotice.content || '');
           setEventPrizeInput(mergedLucky.prizeName || '빙그레 바나나우유 🍌');
           setEventMaxInput(mergedLucky.maxWinners || 3);
           setEventChanceInput(mergedLucky.winChance || 20);
@@ -2239,6 +2732,22 @@ export default function App() {
     syncPublicData({ season: keys[nextIdx] });
   };
 
+  const handleSaveNotice = async (e) => {
+    e.preventDefault();
+    if (!noticeTitleInput.trim()) {
+      alert("공지사항 한 줄 제목을 입력해 주세요.");
+      return;
+    }
+    await syncPublicData({
+      notice: {
+        active: noticeActiveInput,
+        title: noticeTitleInput.trim(),
+        content: noticeContentInput.trim()
+      }
+    });
+    alert("공지사항이 저장되었습니다!");
+  };
+
   const handleClaimLuckyPrize = async (e) => {
     e.preventDefault();
     if (!luckyWinnerInput.trim()) return;
@@ -2313,6 +2822,14 @@ export default function App() {
     syncPublicData({ babelRanking: updated });
   };
 
+  const handleSaveBlockScore = (name, newScore) => {
+    const currentList = publicData.blockRanking || [];
+    const updated = [...currentList, { name, score: newScore }]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 10);
+    syncPublicData({ blockRanking: updated });
+  };
+
   const handlePinSubmit = (e) => {
     e.preventDefault();
     const isMaster = pinInput === CHURCH_LINKS.adminPin;
@@ -2349,6 +2866,7 @@ export default function App() {
     }
   };
 
+  // 찬양 추가 · 수정 · 삭제
   const handleAddSong = (e) => {
     e.preventDefault();
     if (!newSong.title.trim()) return;
@@ -2363,12 +2881,47 @@ export default function App() {
     setNewSong({ title: '', artist: '', key: '', url: '' });
   };
 
+  const startEditingSong = (song) => {
+    setEditingSongId(song.id);
+    setEditSongForm({
+      title: song.title || '',
+      artist: song.artist || '',
+      key: song.key || '',
+      url: song.url || ''
+    });
+  };
+
+  const handleSaveEditedSong = (songId) => {
+    if (!editSongForm.title.trim()) {
+      alert("찬양 제목을 입력해 주세요.");
+      return;
+    }
+    const updatedPraises = publicData.praises.map((s) =>
+      s.id === songId
+        ? {
+            ...s,
+            title: editSongForm.title.trim(),
+            artist: editSongForm.artist.trim() || '찬양팀',
+            key: editSongForm.key.trim() || 'Key 미정',
+            url:
+              editSongForm.url.trim() ||
+              `https://www.youtube.com/results?search_query=${encodeURIComponent(editSongForm.title.trim())}`
+          }
+        : s
+    );
+    syncPublicData({ praises: updatedPraises });
+    setEditingSongId(null);
+  };
+
   const handleDeleteSong = (songId) => {
+    if (!window.confirm("이 찬양을 리스트에서 삭제할까요?")) return;
+    if (editingSongId === songId) setEditingSongId(null);
     syncPublicData({ praises: publicData.praises.filter((s) => s.id !== songId) });
   };
 
   const handleResetPraises = () => {
     if (!window.confirm("찬양 목록을 새로 등록하신 3곡으로 초기화할까요?")) return;
+    setEditingSongId(null);
     syncPublicData({ praises: INITIAL_PUBLIC_DATA.praises });
   };
 
@@ -2535,6 +3088,7 @@ export default function App() {
     await syncPublicData({ photos: nextPhotos });
   };
 
+  // 말씀 퀴즈 제출
   const handleQuizSubmit = (e) => {
     e.preventDefault();
     if (!quizStudentName.trim()) {
@@ -2550,8 +3104,12 @@ export default function App() {
     setQuizSubmitted(true);
   };
 
+  // 관리자 퀴즈 출제(객관식/주관식 혼합 지원)
   const handleAddDraftQuestion = () => {
-    setDraftQuestions((prev) => [...prev, { q: '', options: ['', '', '', ''], answer: 0 }]);
+    setDraftQuestions((prev) => [
+      ...prev,
+      { type: 'choice', q: '', options: ['', '', '', ''], answer: 0, textAnswer: '' }
+    ]);
   };
 
   const handleRemoveDraftQuestion = (idx) => {
@@ -2582,11 +3140,24 @@ export default function App() {
       alert("퀴즈 제목과 모든 문제의 질문을 입력해 주세요.");
       return;
     }
-    const formattedQuestions = draftQuestions.map((dq) => ({
-      q: dq.q.trim(),
-      options: dq.options.map((o, i) => o.trim() || `보기 ${i + 1}`),
-      answer: Number(dq.answer)
-    }));
+    if (draftQuestions.some((dq) => dq.type === 'short' && !dq.textAnswer.trim())) {
+      alert("주관식 문제의 모범 정답을 입력해 주세요.");
+      return;
+    }
+    const formattedQuestions = draftQuestions.map((dq) =>
+      dq.type === 'short'
+        ? {
+            type: 'short',
+            q: dq.q.trim(),
+            textAnswer: dq.textAnswer.trim()
+          }
+        : {
+            type: 'choice',
+            q: dq.q.trim(),
+            options: dq.options.map((o, i) => o.trim() || `보기 ${i + 1}`),
+            answer: Number(dq.answer)
+          }
+    );
 
     syncPublicData({
       quiz: {
@@ -2598,7 +3169,7 @@ export default function App() {
     });
     setNewQuizTitle('');
     setNewQuizPassage('');
-    setDraftQuestions([{ q: '', options: ['', '', '', ''], answer: 0 }]);
+    setDraftQuestions([{ type: 'choice', q: '', options: ['', '', '', ''], answer: 0, textAnswer: '' }]);
     alert(`총 ${formattedQuestions.length}문제의 새 설교 퀴즈가 등록되었으며 완료자 명단이 초기화되었습니다!`);
   };
 
@@ -2782,6 +3353,8 @@ export default function App() {
     return [...repeated, ...repeated];
   })();
 
+  const noticeData = publicData.notice || INITIAL_PUBLIC_DATA.notice;
+
   return (
     <div
       onTouchStart={handleEdgeTouchStart}
@@ -2897,6 +3470,25 @@ export default function App() {
                 </p>
               </div>
 
+              {/* 한 줄 공지사항 바 (이번 주일 예배 섬김이 바로 위) */}
+              {noticeData.active && noticeData.title && (
+                <button
+                  type="button"
+                  onClick={() => setShowNoticePopup(true)}
+                  className="w-full px-3.5 py-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-amber-200/90 shadow-2xs flex items-center justify-between gap-2 text-left hover:bg-amber-50/70 transition"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold shrink-0">
+                      <Megaphone className="w-3 h-3" /> 공지
+                    </span>
+                    <span className="text-xs font-bold text-slate-800 truncate">
+                      {noticeData.title}
+                    </span>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                </button>
+              )}
+
               <div className="bg-white/90 backdrop-blur-md rounded-2xl p-4 border border-slate-200/70 shadow-2xs">
                 <div className="flex items-center justify-between mb-2.5">
                   <span className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
@@ -2922,33 +3514,8 @@ export default function App() {
                 </div>
               </div>
 
-              {birthdayBannerData.list.length > 0 && (
-                <div className="rounded-2xl p-3.5 bg-gradient-to-r from-rose-50/95 via-pink-50/95 to-amber-50/95 border border-rose-200/80 shadow-2xs">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-extrabold text-rose-800 flex items-center gap-1.5">
-                      <Cake className="w-4 h-4 text-rose-500" />
-                      {birthdayBannerData.month}월 생일을 진심으로 축하합니다! 🎉
-                    </span>
-                    <span className="text-[10px] font-bold text-rose-600 bg-white/80 px-2 py-0.5 rounded-full">
-                      총 {birthdayBannerData.list.length}명
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {birthdayBannerData.list.map((b, idx) => (
-                      <span
-                        key={idx}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/90 border border-rose-200/70 text-xs font-bold text-slate-800 shadow-2xs"
-                      >
-                        <span>🎂 {b.grade} {b.name}</span>
-                        <span className="text-[10px] font-semibold text-rose-600">({b.birth})</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               <div
-                onClick={() => { setActiveTab('quiz'); setQuizSubmitted(false); }}
+                onClick={() => { setActiveTab('quiz'); setQuizSubmitted(false); setQuizAnswers({}); }}
                 className="cursor-pointer rounded-2xl bg-gradient-to-r from-slate-800 to-slate-900 text-white p-4 shadow-md hover:shadow-lg transition"
               >
                 <div className="flex items-center justify-between mb-2">
@@ -3035,6 +3602,32 @@ export default function App() {
                 </button>
               </div>
 
+              {/* 생일 축하 배너 (미니게임존 바로 위로 이동) */}
+              {birthdayBannerData.list.length > 0 && (
+                <div className="rounded-2xl p-3.5 bg-gradient-to-r from-rose-50/95 via-pink-50/95 to-amber-50/95 border border-rose-200/80 shadow-2xs">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-extrabold text-rose-800 flex items-center gap-1.5">
+                      <Cake className="w-4 h-4 text-rose-500" />
+                      {birthdayBannerData.month}월 생일을 진심으로 축하합니다! 🎉
+                    </span>
+                    <span className="text-[10px] font-bold text-rose-600 bg-white/80 px-2 py-0.5 rounded-full">
+                      총 {birthdayBannerData.list.length}명
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {birthdayBannerData.list.map((b, idx) => (
+                      <span
+                        key={idx}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/90 border border-rose-200/70 text-xs font-bold text-slate-800 shadow-2xs"
+                      >
+                        <span>🎂 {b.grade} {b.name}</span>
+                        <span className="text-[10px] font-semibold text-rose-600">({b.birth})</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div
                 onClick={() => setActiveTab('game')}
                 className="cursor-pointer rounded-2xl p-4 bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 text-white shadow-md hover:shadow-lg transition flex items-center justify-between"
@@ -3045,9 +3638,9 @@ export default function App() {
                   </div>
                   <div>
                     <div className="text-[11px] font-bold text-amber-200 flex items-center gap-1">
-                      <Gamepad2 className="w-3.5 h-3.5" /> 기록 깨기 미니게임 3종!
+                      <Gamepad2 className="w-3.5 h-3.5" /> 기록 깨기 미니게임 4종!
                     </div>
-                    <div className="text-sm font-extrabold">면류관 · 성령의 비둘기 · 바벨탑</div>
+                    <div className="text-sm font-extrabold">면류관 · 비둘기 · 바벨탑 · 블록핏</div>
                     <div className="text-[11px] text-white/80">명예의 전당 최고 기록에 도전하세요!</div>
                   </div>
                 </div>
@@ -3063,9 +3656,11 @@ export default function App() {
               crownRankings={publicData.gameRanking || []}
               doveRankings={publicData.doveRanking || []}
               babelRankings={publicData.babelRanking || []}
+              blockRankings={publicData.blockRanking || []}
               onSaveCrown={handleSaveCrownScore}
               onSaveDove={handleSaveDoveScore}
               onSaveBabel={handleSaveBabelScore}
+              onSaveBlock={handleSaveBlockScore}
               onBack={handleGoBack}
             />
           )}
@@ -3084,6 +3679,7 @@ export default function App() {
                   onClick={() => {
                     if (authRoles.praise || authRoles.admin) {
                       setIsEditingPraise(!isEditingPraise);
+                      setEditingSongId(null);
                     } else {
                       setPinModalRole('praise');
                     }
@@ -3150,46 +3746,120 @@ export default function App() {
               )}
 
               <div className="space-y-2.5">
-                {publicData.praises.map((song, idx) => (
-                  <div
-                    key={song.id}
-                    className="flex items-center justify-between p-4 rounded-2xl bg-white/95 backdrop-blur-md border border-white/80 shadow-2xs"
-                  >
-                    <a
-                      href={song.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-3 flex-1 min-w-0"
-                    >
-                      <span className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center shrink-0">
-                        {idx + 1}
-                      </span>
-                      <div className="truncate">
-                        <div className="font-bold text-sm text-slate-800 truncate">{song.title}</div>
-                        <div className="text-xs text-slate-500">{song.artist} · {song.key}</div>
-                      </div>
-                    </a>
+                {publicData.praises.map((song, idx) => {
+                  const isEditingThis = isEditingPraise && editingSongId === song.id;
 
-                    {isEditingPraise ? (
-                      <button
-                        onClick={() => handleDeleteSong(song.id)}
-                        className="p-2 text-rose-500 hover:bg-rose-50 rounded-xl ml-2"
-                        title="곡 삭제"
+                  if (isEditingThis) {
+                    return (
+                      <div
+                        key={song.id}
+                        className="p-4 rounded-2xl bg-white border-2 border-emerald-400 space-y-2.5 shadow-sm"
                       >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    ) : (
+                        <div className="text-xs font-extrabold text-emerald-800">
+                          {idx + 1}번 찬양 수정
+                        </div>
+                        <input
+                          type="text"
+                          value={editSongForm.title}
+                          onChange={(e) => setEditSongForm({ ...editSongForm, title: e.target.value })}
+                          placeholder="찬양 제목"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white"
+                        />
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            value={editSongForm.artist}
+                            onChange={(e) => setEditSongForm({ ...editSongForm, artist: e.target.value })}
+                            placeholder="찬양팀/가수"
+                            className="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"
+                          />
+                          <input
+                            type="text"
+                            value={editSongForm.key}
+                            onChange={(e) => setEditSongForm({ ...editSongForm, key: e.target.value })}
+                            placeholder="코드 Key"
+                            className="px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"
+                          />
+                        </div>
+                        <input
+                          type="url"
+                          value={editSongForm.url}
+                          onChange={(e) => setEditSongForm({ ...editSongForm, url: e.target.value })}
+                          placeholder="유튜브 링크"
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"
+                        />
+                        <div className="flex justify-end gap-1.5 pt-0.5">
+                          <button
+                            type="button"
+                            onClick={() => setEditingSongId(null)}
+                            className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold"
+                          >
+                            취소
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSaveEditedSong(song.id)}
+                            className="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1"
+                          >
+                            <Check className="w-3.5 h-3.5" /> 저장
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={song.id}
+                      className="flex items-center justify-between p-4 rounded-2xl bg-white/95 backdrop-blur-md border border-white/80 shadow-2xs"
+                    >
                       <a
                         href={song.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-1 text-rose-600 text-xs font-bold bg-rose-50 px-2.5 py-1.5 rounded-xl ml-2 shrink-0"
+                        className="flex items-center gap-3 flex-1 min-w-0"
                       >
-                        <Youtube className="w-4 h-4" /> 듣기
+                        <span className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 font-bold text-xs flex items-center justify-center shrink-0">
+                          {idx + 1}
+                        </span>
+                        <div className="truncate">
+                          <div className="font-bold text-sm text-slate-800 truncate">{song.title}</div>
+                          <div className="text-xs text-slate-500">{song.artist} · {song.key}</div>
+                        </div>
                       </a>
-                    )}
-                  </div>
-                ))}
+
+                      {isEditingPraise ? (
+                        <div className="flex items-center gap-1 ml-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => startEditingSong(song)}
+                            className="p-2 text-slate-600 hover:bg-slate-100 rounded-xl"
+                            title="곡 수정"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSong(song.id)}
+                            className="p-2 text-rose-500 hover:bg-rose-50 rounded-xl"
+                            title="곡 삭제"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <a
+                          href={song.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-1 text-rose-600 text-xs font-bold bg-rose-50 px-2.5 py-1.5 rounded-xl ml-2 shrink-0"
+                        >
+                          <Youtube className="w-4 h-4" /> 듣기
+                        </a>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -3431,37 +4101,82 @@ export default function App() {
                   />
                 </div>
 
-                {publicData.quiz.questions.map((item, qIdx) => (
-                  <div key={qIdx} className="p-4 rounded-2xl bg-white/95 border border-white/80 space-y-2.5">
-                    <div className="text-sm font-bold text-slate-800">
-                      Q{qIdx + 1}. {item.q}
-                    </div>
-                    <div className="space-y-2">
-                      {item.options.map((opt, oIdx) => {
-                        const isSelected = quizAnswers[qIdx] === oIdx;
-                        const isCorrect = item.answer === oIdx;
-                        let btnStyle = "border-slate-200 bg-slate-50 text-slate-700";
-                        if (quizSubmitted) {
-                          if (isCorrect) btnStyle = "border-emerald-500 bg-emerald-50 text-emerald-800 font-bold";
-                          else if (isSelected) btnStyle = "border-rose-400 bg-rose-50 text-rose-700";
-                        } else if (isSelected) {
-                          btnStyle = "border-emerald-600 bg-emerald-50 text-emerald-900 font-bold";
-                        }
+                {publicData.quiz.questions.map((item, qIdx) => {
+                  const isShort = item.type === 'short';
 
-                        return (
-                          <button
-                            type="button"
-                            key={oIdx}
-                            onClick={() => !quizSubmitted && setQuizAnswers({ ...quizAnswers, [qIdx]: oIdx })}
-                            className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs transition ${btnStyle}`}
-                          >
-                            {oIdx + 1}. {opt}
-                          </button>
-                        );
-                      })}
+                  if (isShort) {
+                    const userText = quizAnswers[qIdx] || '';
+                    const isRight = quizSubmitted && checkShortAnswer(userText, item.textAnswer);
+                    return (
+                      <div key={qIdx} className="p-4 rounded-2xl bg-white/95 border border-white/80 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="text-sm font-bold text-slate-800">
+                            Q{qIdx + 1}. {item.q}
+                          </div>
+                          <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 shrink-0">
+                            주관식
+                          </span>
+                        </div>
+                        <input
+                          type="text"
+                          required
+                          disabled={quizSubmitted}
+                          placeholder="정답을 직접 입력해 주세요"
+                          value={userText}
+                          onChange={(e) => setQuizAnswers({ ...quizAnswers, [qIdx]: e.target.value })}
+                          className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-bold focus:outline-none transition ${
+                            quizSubmitted
+                              ? isRight
+                                ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                                : 'border-rose-400 bg-rose-50 text-rose-700'
+                              : 'border-slate-300 bg-slate-50 text-slate-800 focus:border-indigo-500 focus:bg-white'
+                          }`}
+                        />
+                        {quizSubmitted && (
+                          <div className={`text-xs font-bold px-3 py-2 rounded-xl ${
+                            isRight ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900'
+                          }`}>
+                            {isRight
+                              ? '⭕ 정답입니다!'
+                              : `💡 모범 정답: ${item.textAnswer}`}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div key={qIdx} className="p-4 rounded-2xl bg-white/95 border border-white/80 space-y-2.5">
+                      <div className="text-sm font-bold text-slate-800">
+                        Q{qIdx + 1}. {item.q}
+                      </div>
+                      <div className="space-y-2">
+                        {(item.options || []).map((opt, oIdx) => {
+                          const isSelected = quizAnswers[qIdx] === oIdx;
+                          const isCorrect = item.answer === oIdx;
+                          let btnStyle = "border-slate-200 bg-slate-50 text-slate-700";
+                          if (quizSubmitted) {
+                            if (isCorrect) btnStyle = "border-emerald-500 bg-emerald-50 text-emerald-800 font-bold";
+                            else if (isSelected) btnStyle = "border-rose-400 bg-rose-50 text-rose-700";
+                          } else if (isSelected) {
+                            btnStyle = "border-emerald-600 bg-emerald-50 text-emerald-900 font-bold";
+                          }
+
+                          return (
+                            <button
+                              type="button"
+                              key={oIdx}
+                              onClick={() => !quizSubmitted && setQuizAnswers({ ...quizAnswers, [qIdx]: oIdx })}
+                              className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs transition ${btnStyle}`}
+                            >
+                              {oIdx + 1}. {opt}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
 
                 {!quizSubmitted ? (
                   <button
@@ -3950,6 +4665,45 @@ export default function App() {
 
               {adminTab === 'content' && (
                 <div className="space-y-4">
+                  {/* 한 줄 공지사항 관리 */}
+                  <form onSubmit={handleSaveNotice} className="p-4 rounded-2xl bg-white/95 border border-amber-200 space-y-3 shadow-2xs">
+                    <div className="flex items-center justify-between">
+                      <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                        <Megaphone className="w-4 h-4 text-amber-500" /> 홈 화면 한 줄 공지사항 관리
+                      </div>
+                      <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={noticeActiveInput}
+                          onChange={(e) => setNoticeActiveInput(e.target.checked)}
+                          className="rounded accent-amber-500"
+                        />
+                        <span>홈에 표시</span>
+                      </label>
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      placeholder="한 줄 공지 제목 (예: 이번 주일 예배 및 소그룹 안내)"
+                      value={noticeTitleInput}
+                      onChange={(e) => setNoticeTitleInput(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
+                    />
+                    <textarea
+                      rows={4}
+                      placeholder="공지 클릭 시 팝업에 표시될 상세 내용을 입력하세요."
+                      value={noticeContentInput}
+                      onChange={(e) => setNoticeContentInput(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs leading-relaxed"
+                    />
+                    <button
+                      type="submit"
+                      className="w-full py-2.5 rounded-xl bg-amber-500 text-white text-xs font-extrabold hover:bg-amber-600"
+                    >
+                      공지사항 저장하기
+                    </button>
+                  </form>
+
                   <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 space-y-3 shadow-2xs">
                     <div className="flex items-center justify-between">
                       <div className="text-sm font-extrabold text-amber-950 flex items-center gap-1.5">
@@ -4135,6 +4889,7 @@ export default function App() {
                     )}
                   </form>
 
+                  {/* 새 주간 설교 퀴즈 출제 (객관식 / 주관식 선택 지원) */}
                   <form onSubmit={handlePublishNewQuiz} className="p-4 rounded-2xl bg-white/95 border border-white space-y-3">
                     <div className="flex items-center justify-between">
                       <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
@@ -4168,18 +4923,42 @@ export default function App() {
                     <div className="space-y-3">
                       {draftQuestions.map((dq, qIdx) => (
                         <div key={qIdx} className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                          <div className="flex items-center justify-between">
+                          <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-extrabold text-slate-700">문제 {qIdx + 1}</span>
-                            {draftQuestions.length > 1 && (
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveDraftQuestion(qIdx)}
-                                className="text-[11px] font-bold text-rose-500 hover:underline"
-                              >
-                                삭제
-                              </button>
-                            )}
+                            <div className="flex items-center gap-1.5">
+                              <div className="inline-flex rounded-lg bg-white border border-slate-200 p-0.5 text-[10px] font-extrabold">
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateDraftQuestion(qIdx, 'type', 'choice')}
+                                  className={`px-2 py-0.5 rounded-md transition ${
+                                    dq.type === 'choice' ? 'bg-slate-900 text-white' : 'text-slate-500'
+                                  }`}
+                                >
+                                  객관식
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdateDraftQuestion(qIdx, 'type', 'short')}
+                                  className={`px-2 py-0.5 rounded-md transition ${
+                                    dq.type === 'short' ? 'bg-indigo-600 text-white' : 'text-slate-500'
+                                  }`}
+                                >
+                                  주관식
+                                </button>
+                              </div>
+
+                              {draftQuestions.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemoveDraftQuestion(qIdx)}
+                                  className="text-[11px] font-bold text-rose-500 hover:underline ml-1"
+                                >
+                                  삭제
+                                </button>
+                              )}
+                            </div>
                           </div>
+
                           <input
                             type="text"
                             required
@@ -4188,32 +4967,51 @@ export default function App() {
                             onChange={(e) => handleUpdateDraftQuestion(qIdx, 'q', e.target.value)}
                             className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs"
                           />
-                          <div className="grid grid-cols-2 gap-1.5">
-                            {dq.options.map((opt, optIdx) => (
+
+                          {dq.type === 'short' ? (
+                            <div className="space-y-1">
                               <input
-                                key={optIdx}
                                 type="text"
                                 required
-                                placeholder={`보기 ${optIdx + 1}`}
-                                value={opt}
-                                onChange={(e) => handleUpdateDraftOption(qIdx, optIdx, e.target.value)}
-                                className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                                placeholder="주관식 정답 입력 (복수 정답은 쉼표로 구분: 예) 성령님, 성령)"
+                                value={dq.textAnswer}
+                                onChange={(e) => handleUpdateDraftQuestion(qIdx, 'textAnswer', e.target.value)}
+                                className="w-full px-3 py-2 rounded-lg border border-indigo-300 bg-indigo-50/40 text-xs font-bold"
                               />
-                            ))}
-                          </div>
-                          <div className="flex items-center justify-between text-xs pt-0.5">
-                            <span className="font-bold text-slate-600">정답 번호:</span>
-                            <select
-                              value={dq.answer}
-                              onChange={(e) => handleUpdateDraftQuestion(qIdx, 'answer', Number(e.target.value))}
-                              className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold"
-                            >
-                              <option value={0}>1번 보기</option>
-                              <option value={1}>2번 보기</option>
-                              <option value={2}>3번 보기</option>
-                              <option value={3}>4번 보기</option>
-                            </select>
-                          </div>
+                              <p className="text-[10px] text-slate-500">
+                                띄어쓰기는 자동으로 무시되며, 쉼표(,)로 여러 정답을 등록할 수 있습니다.
+                              </p>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="grid grid-cols-2 gap-1.5">
+                                {dq.options.map((opt, optIdx) => (
+                                  <input
+                                    key={optIdx}
+                                    type="text"
+                                    required
+                                    placeholder={`보기 ${optIdx + 1}`}
+                                    value={opt}
+                                    onChange={(e) => handleUpdateDraftOption(qIdx, optIdx, e.target.value)}
+                                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"
+                                  />
+                                ))}
+                              </div>
+                              <div className="flex items-center justify-between text-xs pt-0.5">
+                                <span className="font-bold text-slate-600">정답 번호:</span>
+                                <select
+                                  value={dq.answer}
+                                  onChange={(e) => handleUpdateDraftQuestion(qIdx, 'answer', Number(e.target.value))}
+                                  className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold"
+                                >
+                                  <option value={0}>1번 보기</option>
+                                  <option value={1}>2번 보기</option>
+                                  <option value={2}>3번 보기</option>
+                                  <option value={3}>4번 보기</option>
+                                </select>
+                              </div>
+                            </>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -4224,12 +5022,12 @@ export default function App() {
                   </form>
 
                   <div className="p-4 rounded-2xl bg-white/95 border border-white flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-700">미니게임 3종 랭킹 초기화</span>
+                    <span className="text-xs font-bold text-slate-700">미니게임 4종 랭킹 초기화</span>
                     <button
                       type="button"
                       onClick={() => {
-                        if (window.confirm("면류관 만들기, 성령의 비둘기, 바벨탑 쌓기 랭킹을 모두 초기화할까요?")) {
-                          syncPublicData({ gameRanking: [], doveRanking: [], babelRanking: [] });
+                        if (window.confirm("면류관, 성령의 비둘기, 바벨탑, 블록핏 랭킹을 모두 초기화할까요?")) {
+                          syncPublicData({ gameRanking: [], doveRanking: [], babelRanking: [], blockRanking: [] });
                         }
                       }}
                       className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200"
@@ -4304,6 +5102,48 @@ export default function App() {
             onClose={() => setShowVerseCard(false)}
             onHideToday={hideVerseForToday}
           />
+        )}
+
+        {/* 공지사항 상세 팝업 */}
+        {showNoticePopup && (
+          <div
+            className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={() => setShowNoticePopup(false)}
+          >
+            <div
+              className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3.5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
+                  <Megaphone className="w-3.5 h-3.5" /> 청소년부 공지사항
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowNoticePopup(false)}
+                  className="p-1.5 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <h3 className="text-base font-extrabold text-slate-900 leading-snug">
+                {noticeData.title}
+              </h3>
+
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-xs text-slate-700 leading-relaxed whitespace-pre-line break-keep">
+                {noticeData.content || '등록된 상세 내용이 없습니다.'}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowNoticePopup(false)}
+                className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800"
+              >
+                확인
+              </button>
+            </div>
+          </div>
         )}
 
         {/* 첫 접속 안내 팝업 (미등록 상태 전용) */}
