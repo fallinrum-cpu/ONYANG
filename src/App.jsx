@@ -432,7 +432,6 @@ const extractCurrentMonthBirthdays = (classesObj) => {
   };
 };
 
-// 주관식 정답 판정 헬퍼 (쉼표 구분 복수 정답 및 공백·대소문자 보정)
 const checkShortAnswer = (userRaw, expectedRaw) => {
   const normalize = (s) => String(s || '').replace(/\s+/g, '').toLowerCase();
   const userNorm = normalize(userRaw);
@@ -1771,32 +1770,38 @@ function BabelTowerGame({ rankings, onSaveScore }) {
 }
 
 // ==========================================
-// 9-D. 게임 4: 🧩 블록 핏 (8×8 배치형 블록 퍼즐)
+// 9-D. 게임 4: 🧩 블록 핏 (8×8 배치형 블록 퍼즐 + 5칸줄 + 2초콤보 + 화려한 삭제연출)
 // ==========================================
 const BLOCK_SHAPES = [
-  { cells: [[0, 0]], color: '#f59e0b' },
-  { cells: [[0, 0], [0, 1]], color: '#10b981' },
-  { cells: [[0, 0], [1, 0]], color: '#10b981' },
-  { cells: [[0, 0], [0, 1], [0, 2]], color: '#06b6d4' },
-  { cells: [[0, 0], [1, 0], [2, 0]], color: '#06b6d4' },
-  { cells: [[0, 0], [0, 1], [0, 2], [0, 3]], color: '#3b82f6' },
-  { cells: [[0, 0], [1, 0], [2, 0], [3, 0]], color: '#3b82f6' },
-  { cells: [[0, 0], [0, 1], [1, 0], [1, 1]], color: '#8b5cf6' },
-  { cells: [[0, 0], [1, 0], [1, 1]], color: '#ec4899' },
-  { cells: [[0, 1], [1, 0], [1, 1]], color: '#ec4899' },
-  { cells: [[0, 0], [0, 1], [1, 0]], color: '#ec4899' },
-  { cells: [[0, 0], [0, 1], [1, 1]], color: '#ec4899' },
-  { cells: [[0, 0], [1, 0], [2, 0], [2, 1]], color: '#f97316' },
-  { cells: [[0, 0], [0, 1], [0, 2], [1, 0]], color: '#f97316' },
-  { cells: [[0, 0], [0, 1], [0, 2], [1, 1]], color: '#14b8a6' },
-  { cells: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]], color: '#e11d48' }
+  { cells: [[0, 0]], color: '#f59e0b', weight: 4 },
+  { cells: [[0, 0], [0, 1]], color: '#10b981', weight: 5 },
+  { cells: [[0, 0], [1, 0]], color: '#10b981', weight: 5 },
+  { cells: [[0, 0], [0, 1], [0, 2]], color: '#06b6d4', weight: 5 },
+  { cells: [[0, 0], [1, 0], [2, 0]], color: '#06b6d4', weight: 5 },
+  { cells: [[0, 0], [0, 1], [0, 2], [0, 3]], color: '#3b82f6', weight: 4 },
+  { cells: [[0, 0], [1, 0], [2, 0], [3, 0]], color: '#3b82f6', weight: 4 },
+  { cells: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]], color: '#ef4444', weight: 2 },
+  { cells: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]], color: '#ef4444', weight: 2 },
+  { cells: [[0, 0], [0, 1], [1, 0], [1, 1]], color: '#8b5cf6', weight: 5 },
+  { cells: [[0, 0], [1, 0], [1, 1]], color: '#ec4899', weight: 4 },
+  { cells: [[0, 1], [1, 0], [1, 1]], color: '#ec4899', weight: 4 },
+  { cells: [[0, 0], [0, 1], [1, 0]], color: '#ec4899', weight: 4 },
+  { cells: [[0, 0], [0, 1], [1, 1]], color: '#ec4899', weight: 4 },
+  { cells: [[0, 0], [1, 0], [2, 0], [2, 1]], color: '#f97316', weight: 3 },
+  { cells: [[0, 0], [0, 1], [0, 2], [1, 0]], color: '#f97316', weight: 3 },
+  { cells: [[0, 0], [0, 1], [0, 2], [1, 1]], color: '#14b8a6', weight: 3 },
+  { cells: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]], color: '#e11d48', weight: 2 }
 ];
+
+const BLOCK_WEIGHTED_POOL = BLOCK_SHAPES.flatMap((shape) =>
+  Array.from({ length: shape.weight || 1 }, () => shape)
+);
 
 const createEmptyBlockGrid = () => Array.from({ length: 8 }, () => Array(8).fill(null));
 
 const createRandomTray = () =>
   Array.from({ length: 3 }, (_, idx) => {
-    const spec = BLOCK_SHAPES[Math.floor(Math.random() * BLOCK_SHAPES.length)];
+    const spec = BLOCK_WEIGHTED_POOL[Math.floor(Math.random() * BLOCK_WEIGHTED_POOL.length)];
     const rows = Math.max(...spec.cells.map((c) => c[0])) + 1;
     const cols = Math.max(...spec.cells.map((c) => c[1])) + 1;
     return {
@@ -1832,46 +1837,76 @@ const hasAnyValidMove = (grid, tray) => {
   return false;
 };
 
+const SPEED_COMBO_WINDOW_MS = 2000;
+
 function BlockFitGame({ rankings, onSaveScore }) {
   const boardRef = useRef(null);
   const gridRef = useRef(createEmptyBlockGrid());
   const trayRef = useRef(createRandomTray());
   const scoreRef = useRef(0);
   const comboRef = useRef(0);
+  const lastPlaceAtRef = useRef(0);
   const dragRef = useRef(null);
+  const clearTimerRef = useRef(null);
 
   const [grid, setGrid] = useState(gridRef.current);
   const [tray, setTray] = useState(trayRef.current);
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
   const [dragState, setDragState] = useState(null);
+  const [burstCells, setBurstCells] = useState([]);
+  const [floatingTag, setFloatingTag] = useState(null);
   const [gameOver, setGameOver] = useState(false);
   const [playerName, setPlayerName] = useState('');
   const [scoreSaved, setScoreSaved] = useState(false);
 
+  const forceClearDrag = () => {
+    dragRef.current = null;
+    setDragState(null);
+  };
+
   const resetGame = () => {
+    if (clearTimerRef.current) clearTimeout(clearTimerRef.current);
     const nextGrid = createEmptyBlockGrid();
     const nextTray = createRandomTray();
     gridRef.current = nextGrid;
     trayRef.current = nextTray;
     scoreRef.current = 0;
     comboRef.current = 0;
+    lastPlaceAtRef.current = 0;
     dragRef.current = null;
     setGrid(nextGrid);
     setTray(nextTray);
     setScore(0);
     setCombo(0);
     setDragState(null);
+    setBurstCells([]);
+    setFloatingTag(null);
     setGameOver(false);
     setScoreSaved(false);
   };
+
+  useEffect(() => {
+    const handleWindowCleanup = () => {
+      forceClearDrag();
+    };
+    window.addEventListener('pointercancel', handleWindowCleanup);
+    window.addEventListener('blur', handleWindowCleanup);
+    return () => {
+      if (clearTimerRef.current) clearTimeout(clearTimerRef.current);
+      window.removeEventListener('pointercancel', handleWindowCleanup);
+      window.removeEventListener('blur', handleWindowCleanup);
+    };
+  }, []);
+
+  const getLiftOffset = (cellSize) => cellSize * 1.5;
 
   const computeDropAnchor = (piece, clientX, clientY) => {
     const el = boardRef.current;
     if (!el) return null;
     const rect = el.getBoundingClientRect();
     const cellSize = rect.width / 8;
-    const liftY = cellSize * 1.45;
+    const liftY = getLiftOffset(cellSize);
     const targetCenterX = clientX;
     const targetCenterY = clientY - liftY;
     const topLeftX = targetCenterX - (piece.cols * cellSize) / 2;
@@ -1920,27 +1955,26 @@ function BlockFitGame({ rankings, onSaveScore }) {
 
   const handlePiecePointerUp = (e) => {
     const cur = dragRef.current;
+    forceClearDrag();
     if (!cur) return;
-    dragRef.current = null;
-    setDragState(null);
 
     const anchor = computeDropAnchor(cur.piece, e.clientX, e.clientY);
     if (!anchor || !anchor.valid) return;
 
-    const nextGrid = gridRef.current.map((row) => [...row]);
+    const placedGrid = gridRef.current.map((row) => [...row]);
     for (const [dr, dc] of cur.piece.cells) {
-      nextGrid[anchor.r0 + dr][anchor.c0 + dc] = cur.piece.color;
+      placedGrid[anchor.r0 + dr][anchor.c0 + dc] = cur.piece.color;
     }
 
     const fullRows = [];
     const fullCols = [];
     for (let r = 0; r < 8; r++) {
-      if (nextGrid[r].every((cell) => cell !== null)) fullRows.push(r);
+      if (placedGrid[r].every((cell) => cell !== null)) fullRows.push(r);
     }
     for (let c = 0; c < 8; c++) {
       let colFull = true;
       for (let r = 0; r < 8; r++) {
-        if (nextGrid[r][c] === null) {
+        if (placedGrid[r][c] === null) {
           colFull = false;
           break;
         }
@@ -1948,22 +1982,72 @@ function BlockFitGame({ rankings, onSaveScore }) {
       if (colFull) fullCols.push(c);
     }
 
+    const nowMs = Date.now();
+    const within2Sec = lastPlaceAtRef.current > 0 && nowMs - lastPlaceAtRef.current <= SPEED_COMBO_WINDOW_MS;
+    lastPlaceAtRef.current = nowMs;
+
+    const nextCombo = within2Sec ? comboRef.current + 1 : 1;
+    comboRef.current = nextCombo;
+    setCombo(nextCombo);
+
     const linesCleared = fullRows.length + fullCols.length;
+    const placedPts = cur.piece.cells.length * 10;
+    const speedBonus = nextCombo >= 2 ? (nextCombo - 1) * 15 : 0;
+    const linePts =
+      linesCleared > 0
+        ? linesCleared * 120 + (linesCleared - 1) * 80 + (nextCombo - 1) * 35
+        : 0;
+
+    scoreRef.current += placedPts + speedBonus + linePts;
+    setScore(scoreRef.current);
+
+    const clearedGrid = placedGrid.map((row) => [...row]);
+    const burstMap = new Map();
+
     if (linesCleared > 0) {
       for (const r of fullRows) {
-        for (let c = 0; c < 8; c++) nextGrid[r][c] = null;
+        for (let c = 0; c < 8; c++) {
+          burstMap.set(`${r}_${c}`, placedGrid[r][c] || cur.piece.color);
+          clearedGrid[r][c] = null;
+        }
       }
       for (const c of fullCols) {
-        for (let r = 0; r < 8; r++) nextGrid[r][c] = null;
+        for (let r = 0; r < 8; r++) {
+          burstMap.set(`${r}_${c}`, placedGrid[r][c] || cur.piece.color);
+          clearedGrid[r][c] = null;
+        }
       }
-      comboRef.current += 1;
-    } else {
-      comboRef.current = 0;
-    }
 
-    const placedPts = cur.piece.cells.length * 10;
-    const linePts = linesCleared > 0 ? linesCleared * 100 + (linesCleared - 1) * 60 + (comboRef.current - 1) * 40 : 0;
-    scoreRef.current += placedPts + linePts;
+      const burstList = Array.from(burstMap.entries()).map(([key, color]) => {
+        const [rStr, cStr] = key.split('_');
+        return { key, r: Number(rStr), c: Number(cStr), color };
+      });
+      setBurstCells(burstList);
+      setFloatingTag({
+        id: nowMs,
+        text:
+          linesCleared > 1
+            ? `${linesCleared}줄 폭발! +${linePts + speedBonus}점`
+            : nextCombo >= 2
+              ? `2초 콤보 ×${nextCombo}! +${linePts + speedBonus}점`
+              : `줄 완성! +${linePts + speedBonus}점`
+      });
+
+      if (clearTimerRef.current) clearTimeout(clearTimerRef.current);
+      clearTimerRef.current = setTimeout(() => {
+        setBurstCells([]);
+        setFloatingTag(null);
+      }, 480);
+    } else if (nextCombo >= 2) {
+      setFloatingTag({
+        id: nowMs,
+        text: `2초 연속 ×${nextCombo} (+${speedBonus}점)`
+      });
+      if (clearTimerRef.current) clearTimeout(clearTimerRef.current);
+      clearTimerRef.current = setTimeout(() => {
+        setFloatingTag(null);
+      }, 420);
+    }
 
     let nextTray = trayRef.current.map((p, idx) =>
       idx === cur.pieceIndex ? { ...p, used: true } : p
@@ -1972,14 +2056,13 @@ function BlockFitGame({ rankings, onSaveScore }) {
       nextTray = createRandomTray();
     }
 
-    gridRef.current = nextGrid;
+    gridRef.current = clearedGrid;
     trayRef.current = nextTray;
-    setGrid(nextGrid);
+    setGrid(clearedGrid);
     setTray(nextTray);
-    setScore(scoreRef.current);
-    setCombo(comboRef.current);
 
-    if (!hasAnyValidMove(nextGrid, nextTray)) {
+    if (!hasAnyValidMove(clearedGrid, nextTray)) {
+      forceClearDrag();
       setGameOver(true);
     }
   };
@@ -1998,6 +2081,12 @@ function BlockFitGame({ rankings, onSaveScore }) {
     return map;
   }, [dragState]);
 
+  const burstSet = useMemo(() => {
+    const map = new Map();
+    burstCells.forEach((b) => map.set(b.key, b.color));
+    return map;
+  }, [burstCells]);
+
   const handleRecordSubmit = (e) => {
     e.preventDefault();
     if (!playerName.trim() || score <= 0) return;
@@ -2007,13 +2096,24 @@ function BlockFitGame({ rankings, onSaveScore }) {
 
   return (
     <div className="space-y-3 select-none">
+      <style>{`
+        @keyframes blockBurstPop {
+          0% { transform: scale(1.18); opacity: 1; filter: brightness(1.45); }
+          50% { transform: scale(1.32); opacity: 0.9; filter: brightness(1.8); }
+          100% { transform: scale(0.2); opacity: 0; }
+        }
+        .block-burst-cell {
+          animation: blockBurstPop 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+      `}</style>
+
       <div className="bg-slate-900 text-white p-3.5 rounded-2xl flex items-center justify-between shadow-md">
         <div>
           <div className="text-[10px] text-amber-300 font-bold flex items-center gap-1.5">
             <span>블록 핏 퍼즐 점수</span>
-            {combo > 0 && (
+            {combo >= 2 && (
               <span className="px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 text-[9px]">
-                {combo}연속 줄완성!
+                2초 콤보 ×{combo}
               </span>
             )}
           </div>
@@ -2028,14 +2128,22 @@ function BlockFitGame({ rankings, onSaveScore }) {
         </button>
       </div>
 
-      <div className="relative bg-slate-900 p-2.5 rounded-3xl shadow-inner border-2 border-slate-800">
+      <div className="relative bg-slate-900 p-2.5 rounded-3xl shadow-inner border-2 border-slate-800 overflow-hidden">
+        {floatingTag && (
+          <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-gradient-to-r from-amber-400 via-pink-500 to-indigo-500 text-white text-[11px] font-black shadow-lg whitespace-nowrap">
+            ✨ {floatingTag.text}
+          </div>
+        )}
+
         <div
           ref={boardRef}
-          className="grid grid-cols-8 gap-1 aspect-square w-full bg-slate-800/90 p-1.5 rounded-2xl"
+          className="grid grid-cols-8 gap-1 aspect-square w-full bg-slate-800/90 p-1.5 rounded-2xl relative"
         >
           {grid.map((row, r) =>
             row.map((cellColor, c) => {
-              const ghost = ghostSet.get(`${r}_${c}`);
+              const key = `${r}_${c}`;
+              const burstColor = burstSet.get(key);
+              const ghost = ghostSet.get(key);
               let bgStyle = cellColor || '#1e293b';
               let extraClass = '';
               if (!cellColor && ghost === 'valid') {
@@ -2044,21 +2152,32 @@ function BlockFitGame({ rankings, onSaveScore }) {
               } else if (ghost === 'invalid') {
                 extraClass = 'ring-2 ring-rose-400/80';
               }
+
               return (
-                <div
-                  key={`${r}_${c}`}
-                  style={{ backgroundColor: bgStyle }}
-                  className={`rounded-md transition-transform duration-75 ${
-                    cellColor ? 'shadow-2xs border border-white/25' : 'border border-slate-700/60'
-                  } ${extraClass}`}
-                />
+                <div key={key} className="relative rounded-md">
+                  <div
+                    style={{ backgroundColor: bgStyle }}
+                    className={`w-full h-full rounded-md transition-transform duration-75 ${
+                      cellColor ? 'shadow-2xs border border-white/25' : 'border border-slate-700/60'
+                    } ${extraClass}`}
+                  />
+                  {burstColor && (
+                    <div
+                      style={{
+                        backgroundColor: burstColor,
+                        boxShadow: `0 0 12px ${burstColor}, 0 0 20px #fef08a`
+                      }}
+                      className="block-burst-cell pointer-events-none absolute inset-0 rounded-md border-2 border-white z-10"
+                    />
+                  )}
+                </div>
               );
             })
           )}
         </div>
 
         {gameOver && (
-          <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-xs rounded-3xl flex items-center justify-center p-4 z-10">
+          <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-xs rounded-3xl flex items-center justify-center p-4 z-20">
             <div className="bg-white rounded-3xl p-5 w-full max-w-xs text-center space-y-3 shadow-2xl">
               <div className="text-2xl">🧩</div>
               <h3 className="text-lg font-extrabold text-slate-900">더 이상 놓을 곳이 없어요!</h3>
@@ -2099,7 +2218,7 @@ function BlockFitGame({ rankings, onSaveScore }) {
       {/* 하단 3개 블록 대기칸 */}
       <div className="bg-white/95 backdrop-blur-md p-3 rounded-2xl border border-white shadow-2xs">
         <div className="text-[10px] font-bold text-slate-400 text-center mb-2">
-          블록을 손가락으로 끌어 위 보드 빈칸에 놓으세요 (가로·세로 한 줄 완성 시 제거)
+          2초 안에 이어 놓으면 스피드 콤보! (가로·세로 한 줄 완성 시 제거)
         </div>
         <div className="grid grid-cols-3 gap-2 h-24">
           {tray.map((piece, idx) => {
@@ -2111,6 +2230,7 @@ function BlockFitGame({ rankings, onSaveScore }) {
                 onPointerMove={handlePiecePointerMove}
                 onPointerUp={handlePiecePointerUp}
                 onPointerCancel={handlePiecePointerUp}
+                onLostPointerCapture={forceClearDrag}
                 className={`rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-center touch-none cursor-grab active:cursor-grabbing ${
                   piece.used ? 'opacity-0 pointer-events-none' : isDraggingThis ? 'opacity-25' : ''
                 }`}
@@ -2119,8 +2239,8 @@ function BlockFitGame({ rankings, onSaveScore }) {
                   <div
                     style={{
                       display: 'grid',
-                      gridTemplateRows: `repeat(${piece.rows}, 15px)`,
-                      gridTemplateColumns: `repeat(${piece.cols}, 15px)`,
+                      gridTemplateRows: `repeat(${piece.rows}, 12px)`,
+                      gridTemplateColumns: `repeat(${piece.cols}, 12px)`,
                       gap: '2px'
                     }}
                   >
@@ -2131,7 +2251,7 @@ function BlockFitGame({ rankings, onSaveScore }) {
                           <div
                             key={`${r}_${c}`}
                             style={{ backgroundColor: filled ? piece.color : 'transparent' }}
-                            className={filled ? 'rounded-[3px] border border-white/40 shadow-2xs' : ''}
+                            className={filled ? 'rounded-[2px] border border-white/40 shadow-2xs' : ''}
                           />
                         );
                       })
@@ -2144,13 +2264,13 @@ function BlockFitGame({ rankings, onSaveScore }) {
         </div>
       </div>
 
-      {/* 손가락 위 떠다니는 드래그 미리보기 */}
-      {dragState && (
+      {/* 손가락 위 떠다니는 드래그 미리보기 (활성 드래그 & 미종료 시에만 노출) */}
+      {dragState && !gameOver && (
         <div
           style={{
             position: 'fixed',
             left: dragState.clientX,
-            top: dragState.clientY - (dragState.anchor?.cellSize || 34) * 1.45,
+            top: dragState.clientY - getLiftOffset(dragState.anchor?.cellSize || 34),
             transform: 'translate(-50%, -50%)',
             pointerEvents: 'none',
             zIndex: 60
@@ -2159,8 +2279,8 @@ function BlockFitGame({ rankings, onSaveScore }) {
           <div
             style={{
               display: 'grid',
-              gridTemplateRows: `repeat(${dragState.piece.rows}, ${Math.round((dragState.anchor?.cellSize || 34) * 0.9)}px)`,
-              gridTemplateColumns: `repeat(${dragState.piece.cols}, ${Math.round((dragState.anchor?.cellSize || 34) * 0.9)}px)`,
+              gridTemplateRows: `repeat(${dragState.piece.rows}, ${Math.round((dragState.anchor?.cellSize || 34) * 0.92)}px)`,
+              gridTemplateColumns: `repeat(${dragState.piece.cols}, ${Math.round((dragState.anchor?.cellSize || 34) * 0.92)}px)`,
               gap: '3px'
             }}
           >
@@ -2309,13 +2429,11 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [showVerseCard, setShowVerseCard] = useState(false);
 
-  // 공지사항 상세 팝업 & 관리자 입력 상태
   const [showNoticePopup, setShowNoticePopup] = useState(false);
   const [noticeActiveInput, setNoticeActiveInput] = useState(true);
   const [noticeTitleInput, setNoticeTitleInput] = useState('');
   const [noticeContentInput, setNoticeContentInput] = useState('');
 
-  // 알림 팝업 & 종 버튼 상태
   const [showWelcomeBellPopup, setShowWelcomeBellPopup] = useState(false);
   const [showAlreadyOnPopup, setShowAlreadyOnPopup] = useState(false);
   const [pushEnabled, setPushEnabled] = useState(() => {
@@ -2342,7 +2460,6 @@ export default function App() {
   const [pinError, setPinError] = useState(false);
   const [authRoles, setAuthRoles] = useState({ admin: false, praise: false, officer: false });
 
-  // 찬양 관리 및 개별 곡 수정 상태
   const [isEditingPraise, setIsEditingPraise] = useState(false);
   const [newSong, setNewSong] = useState({ title: '', artist: '', key: '', url: '' });
   const [editingSongId, setEditingSongId] = useState(null);
@@ -2368,7 +2485,6 @@ export default function App() {
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [selectedPhotoIdx, setSelectedPhotoIdx] = useState(0);
 
-  // 말씀 퀴즈 풀이 및 출제(객관식/주관식) 상태
   const [quizStudentName, setQuizStudentName] = useState('');
   const [quizAnswers, setQuizAnswers] = useState({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
@@ -2451,9 +2567,6 @@ export default function App() {
     setShowWelcomeBellPopup(false);
   };
 
-  // ==========================================
-  // 뒤로 가기 공통 핸들러
-  // ==========================================
   const handleGoBack = () => {
     if (showNoticePopup) {
       setShowNoticePopup(false);
@@ -2530,9 +2643,6 @@ export default function App() {
     }
   };
 
-  // ==========================================
-  // Firebase 실시간 구독
-  // ==========================================
   useEffect(() => {
     let isFirstCheckDone = false;
 
@@ -2866,7 +2976,6 @@ export default function App() {
     }
   };
 
-  // 찬양 추가 · 수정 · 삭제
   const handleAddSong = (e) => {
     e.preventDefault();
     if (!newSong.title.trim()) return;
@@ -3088,7 +3197,6 @@ export default function App() {
     await syncPublicData({ photos: nextPhotos });
   };
 
-  // 말씀 퀴즈 제출
   const handleQuizSubmit = (e) => {
     e.preventDefault();
     if (!quizStudentName.trim()) {
@@ -3104,7 +3212,6 @@ export default function App() {
     setQuizSubmitted(true);
   };
 
-  // 관리자 퀴즈 출제(객관식/주관식 혼합 지원)
   const handleAddDraftQuestion = () => {
     setDraftQuestions((prev) => [
       ...prev,
@@ -3470,7 +3577,6 @@ export default function App() {
                 </p>
               </div>
 
-              {/* 한 줄 공지사항 바 (이번 주일 예배 섬김이 바로 위) */}
               {noticeData.active && noticeData.title && (
                 <button
                   type="button"
@@ -3602,7 +3708,6 @@ export default function App() {
                 </button>
               </div>
 
-              {/* 생일 축하 배너 (미니게임존 바로 위로 이동) */}
               {birthdayBannerData.list.length > 0 && (
                 <div className="rounded-2xl p-3.5 bg-gradient-to-r from-rose-50/95 via-pink-50/95 to-amber-50/95 border border-rose-200/80 shadow-2xs">
                   <div className="flex items-center justify-between mb-2">
@@ -4665,7 +4770,6 @@ export default function App() {
 
               {adminTab === 'content' && (
                 <div className="space-y-4">
-                  {/* 한 줄 공지사항 관리 */}
                   <form onSubmit={handleSaveNotice} className="p-4 rounded-2xl bg-white/95 border border-amber-200 space-y-3 shadow-2xs">
                     <div className="flex items-center justify-between">
                       <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
@@ -4889,7 +4993,6 @@ export default function App() {
                     )}
                   </form>
 
-                  {/* 새 주간 설교 퀴즈 출제 (객관식 / 주관식 선택 지원) */}
                   <form onSubmit={handlePublishNewQuiz} className="p-4 rounded-2xl bg-white/95 border border-white space-y-3">
                     <div className="flex items-center justify-between">
                       <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
@@ -5104,7 +5207,6 @@ export default function App() {
           />
         )}
 
-        {/* 공지사항 상세 팝업 */}
         {showNoticePopup && (
           <div
             className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
@@ -5146,7 +5248,6 @@ export default function App() {
           </div>
         )}
 
-        {/* 첫 접속 안내 팝업 (미등록 상태 전용) */}
         {showWelcomeBellPopup && (
           <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
             <div className="w-full max-w-xs bg-white rounded-3xl p-6 shadow-2xl space-y-4 text-center">
@@ -5176,7 +5277,6 @@ export default function App() {
           </div>
         )}
 
-        {/* 이미 알림이 켜진 상태에서 하단 종 버튼을 다시 눌렀을 때 팝업 */}
         {showAlreadyOnPopup && (
           <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4">
             <div className="w-full max-w-xs bg-white rounded-3xl p-6 shadow-2xl space-y-4 text-center">
