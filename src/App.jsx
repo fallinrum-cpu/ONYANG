@@ -284,6 +284,7 @@ const INITIAL_PUBLIC_DATA = {
   season: 'creation',
   notice: {
     active: true,
+    isImportantPopup: false,
     title: '이번 주일 예배 및 소그룹 모임 안내',
     content: '이번 주일 예배는 오전 11시 청소년부실에서 드립니다.\n예배 후 학년별 소그룹 모임과 퀴즈 시상이 있으니 성경책과 필기도구를 지참해 주세요!'
   },
@@ -442,6 +443,9 @@ const checkShortAnswer = (userRaw, expectedRaw) => {
     .filter(Boolean);
   return acceptedList.includes(userNorm);
 };
+
+const getNoticeSignature = (noticeObj) =>
+  `${(noticeObj?.title || '').trim()}||${(noticeObj?.content || '').trim()}`;
 
 // ==========================================
 // 7. 전체화면 감성 말씀카드
@@ -2264,7 +2268,7 @@ function BlockFitGame({ rankings, onSaveScore }) {
         </div>
       </div>
 
-      {/* 손가락 위 떠다니는 드래그 미리보기 (활성 드래그 & 미종료 시에만 노출) */}
+      {/* 손가락 위 떠다니는 드래그 미리보기 */}
       {dragState && !gameOver && (
         <div
           style={{
@@ -2431,8 +2435,10 @@ export default function App() {
 
   const [showNoticePopup, setShowNoticePopup] = useState(false);
   const [noticeActiveInput, setNoticeActiveInput] = useState(true);
+  const [noticeImportantInput, setNoticeImportantInput] = useState(false);
   const [noticeTitleInput, setNoticeTitleInput] = useState('');
   const [noticeContentInput, setNoticeContentInput] = useState('');
+  const importantPopupShownSigRef = useRef('');
 
   const [showWelcomeBellPopup, setShowWelcomeBellPopup] = useState(false);
   const [showAlreadyOnPopup, setShowAlreadyOnPopup] = useState(false);
@@ -2512,6 +2518,41 @@ export default function App() {
     return () => stopListen();
   }, []);
 
+  // 말씀카드가 닫힌 뒤 중요 공지 팝업 자동 노출
+  useEffect(() => {
+    if (!isLoaded || showVerseCard) return;
+    const n = publicData.notice;
+    if (!n || !n.isImportantPopup || !n.title?.trim()) return;
+
+    const sig = getNoticeSignature(n);
+    if (importantPopupShownSigRef.current === sig) return;
+
+    try {
+      if (sessionStorage.getItem('onyang_seen_important_notice') === sig) {
+        importantPopupShownSigRef.current = sig;
+        return;
+      }
+    } catch (_) {}
+
+    importantPopupShownSigRef.current = sig;
+    const timer = setTimeout(() => {
+      setShowNoticePopup(true);
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [isLoaded, showVerseCard, publicData.notice]);
+
+  const handleCloseNoticePopup = () => {
+    const n = publicData.notice;
+    if (n?.isImportantPopup && n?.title?.trim()) {
+      const sig = getNoticeSignature(n);
+      importantPopupShownSigRef.current = sig;
+      try {
+        sessionStorage.setItem('onyang_seen_important_notice', sig);
+      } catch (_) {}
+    }
+    setShowNoticePopup(false);
+  };
+
   const handleRegisterPush = async () => {
     const roleLabel = authRoles.admin ? 'teacher' : authRoles.officer ? 'officer' : 'student';
     const res = await requestAndSaveFcmToken(roleLabel);
@@ -2569,7 +2610,7 @@ export default function App() {
 
   const handleGoBack = () => {
     if (showNoticePopup) {
-      setShowNoticePopup(false);
+      handleCloseNoticePopup();
       return;
     }
     if (selectedPhoto) {
@@ -2652,7 +2693,10 @@ export default function App() {
         if (snapshot.exists()) {
           const raw = snapshot.data();
           const mergedLucky = raw.luckyEvent ?? INITIAL_PUBLIC_DATA.luckyEvent;
-          const mergedNotice = raw.notice ?? INITIAL_PUBLIC_DATA.notice;
+          const mergedNotice = {
+            ...INITIAL_PUBLIC_DATA.notice,
+            ...(raw.notice || {})
+          };
 
           let orderData = raw.worshipOrder ?? INITIAL_PUBLIC_DATA.worshipOrder;
           const currentWeekKey = getMondayWeekKey();
@@ -2697,6 +2741,7 @@ export default function App() {
             monthlyBirthdays: raw.monthlyBirthdays ?? prev.monthlyBirthdays
           }));
           setNoticeActiveInput(mergedNotice.active !== false);
+          setNoticeImportantInput(Boolean(mergedNotice.isImportantPopup));
           setNoticeTitleInput(mergedNotice.title || '');
           setNoticeContentInput(mergedNotice.content || '');
           setEventPrizeInput(mergedLucky.prizeName || '빙그레 바나나우유 🍌');
@@ -2848,14 +2893,23 @@ export default function App() {
       alert("공지사항 한 줄 제목을 입력해 주세요.");
       return;
     }
-    await syncPublicData({
-      notice: {
-        active: noticeActiveInput,
-        title: noticeTitleInput.trim(),
-        content: noticeContentInput.trim()
-      }
-    });
-    alert("공지사항이 저장되었습니다!");
+    const nextNotice = {
+      active: noticeActiveInput,
+      isImportantPopup: noticeImportantInput,
+      title: noticeTitleInput.trim(),
+      content: noticeContentInput.trim()
+    };
+    const nextSig = getNoticeSignature(nextNotice);
+    importantPopupShownSigRef.current = '';
+    try {
+      sessionStorage.removeItem('onyang_seen_important_notice');
+    } catch (_) {}
+    await syncPublicData({ notice: nextNotice });
+    alert(
+      noticeImportantInput
+        ? `중요 공지가 저장되었습니다! (${nextSig ? '말씀카드 이후 큰 팝업으로 노출됩니다' : ''})`
+        : "공지사항이 저장되었습니다!"
+    );
   };
 
   const handleClaimLuckyPrize = async (e) => {
@@ -4771,10 +4825,11 @@ export default function App() {
               {adminTab === 'content' && (
                 <div className="space-y-4">
                   <form onSubmit={handleSaveNotice} className="p-4 rounded-2xl bg-white/95 border border-amber-200 space-y-3 shadow-2xs">
-                    <div className="flex items-center justify-between">
-                      <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-                        <Megaphone className="w-4 h-4 text-amber-500" /> 홈 화면 한 줄 공지사항 관리
-                      </div>
+                    <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                      <Megaphone className="w-4 h-4 text-amber-500" /> 홈 화면 한 줄 공지사항 관리
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-4 bg-amber-50/70 px-3 py-2 rounded-xl border border-amber-100">
                       <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
                         <input
                           type="checkbox"
@@ -4784,7 +4839,17 @@ export default function App() {
                         />
                         <span>홈에 표시</span>
                       </label>
+                      <label className="flex items-center gap-1.5 text-xs font-extrabold text-rose-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={noticeImportantInput}
+                          onChange={(e) => setNoticeImportantInput(e.target.checked)}
+                          className="rounded accent-rose-600"
+                        />
+                        <span>중요 공지 (진입 시 큰 팝업으로 띄우기)</span>
+                      </label>
                     </div>
+
                     <input
                       type="text"
                       required
@@ -4795,7 +4860,7 @@ export default function App() {
                     />
                     <textarea
                       rows={4}
-                      placeholder="공지 클릭 시 팝업에 표시될 상세 내용을 입력하세요."
+                      placeholder="공지 클릭 또는 중요 팝업에 표시될 상세 내용을 입력하세요."
                       value={noticeContentInput}
                       onChange={(e) => setNoticeContentInput(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs leading-relaxed"
@@ -5207,40 +5272,52 @@ export default function App() {
           />
         )}
 
+        {/* 공지사항 상세 / 중요 공지 큰 팝업 */}
         {showNoticePopup && (
           <div
-            className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
-            onClick={() => setShowNoticePopup(false)}
+            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
+            onClick={handleCloseNoticePopup}
           >
             <div
-              className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3.5"
+              className={`w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl space-y-4 ${
+                noticeData.isImportantPopup ? 'border-2 border-rose-400' : 'border border-slate-100'
+              }`}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
-                  <Megaphone className="w-3.5 h-3.5" /> 청소년부 공지사항
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold ${
+                  noticeData.isImportantPopup
+                    ? 'bg-rose-100 text-rose-700'
+                    : 'bg-amber-100 text-amber-800'
+                }`}>
+                  <Megaphone className="w-3.5 h-3.5" />
+                  {noticeData.isImportantPopup ? '중요 공지사항' : '청소년부 공지사항'}
                 </span>
                 <button
                   type="button"
-                  onClick={() => setShowNoticePopup(false)}
+                  onClick={handleCloseNoticePopup}
                   className="p-1.5 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <h3 className="text-base font-extrabold text-slate-900 leading-snug">
+              <h3 className="text-lg font-extrabold text-slate-900 leading-snug">
                 {noticeData.title}
               </h3>
 
-              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 text-xs text-slate-700 leading-relaxed whitespace-pre-line break-keep">
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-sm text-slate-700 leading-relaxed whitespace-pre-line break-keep max-h-64 overflow-y-auto">
                 {noticeData.content || '등록된 상세 내용이 없습니다.'}
               </div>
 
               <button
                 type="button"
-                onClick={() => setShowNoticePopup(false)}
-                className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800"
+                onClick={handleCloseNoticePopup}
+                className={`w-full py-3 rounded-xl text-white text-xs font-extrabold transition ${
+                  noticeData.isImportantPopup
+                    ? 'bg-rose-600 hover:bg-rose-700'
+                    : 'bg-slate-900 hover:bg-slate-800'
+                }`}
               >
                 확인
               </button>
