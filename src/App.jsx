@@ -7,7 +7,7 @@ import {
   Sun, UserPlus, Trash2, Edit3, BarChart3, AlertTriangle,
   Download, Award, Send, Camera, Phone, Cake, Globe, Loader2, Settings,
   Gamepad2, Trophy, RotateCcw, Clock, ShieldCheck, Users, Gift, Play, Plus, Check,
-  Bell, Megaphone
+  Bell, Megaphone, Keyboard
 } from 'lucide-react';
 import { requestAndSaveFcmToken, listenForegroundMessages } from './fcm';
 
@@ -288,6 +288,13 @@ const INITIAL_PUBLIC_DATA = {
     title: '이번 주일 예배 및 소그룹 모임 안내',
     content: '이번 주일 예배는 오전 11시 청소년부실에서 드립니다.\n예배 후 학년별 소그룹 모임과 퀴즈 시상이 있으니 성경책과 필기도구를 지참해 주세요!'
   },
+  typingData: {
+    reference: '에베소서 2:21-22',
+    verses: [
+      '그의 안에서 건물마다 서로 연결하여 주 안에서 성전이 되어 가고',
+      '너희도 성령 안에서 하나님이 거하실 처소가 되기 위하여 그리스도 예수 안에서 함께 지어져 가느니라'
+    ]
+  },
   praises: [
     { id: 1, title: '함께 지어져 가네', artist: '청소년부 찬양팀', key: '이번 달 찬양', url: 'https://www.youtube.com/watch?v=TtH4qHWdTto&list=RDTtH4qHWdTto&start_radio=1' },
     { id: 2, title: '우리가 의지하는 주의 사랑', artist: '청소년부 찬양팀', key: '이번 달 찬양', url: 'https://www.youtube.com/watch?v=IEBTRN-txPU&list=RDIEBTRN-txPU&start_radio=1' },
@@ -346,6 +353,7 @@ const INITIAL_PUBLIC_DATA = {
   doveRanking: [],
   babelRanking: [],
   blockRanking: [],
+  typingRanking: [],
   luckyEvent: {
     active: false,
     prizeName: '빙그레 바나나우유 🍌',
@@ -2219,7 +2227,6 @@ function BlockFitGame({ rankings, onSaveScore }) {
         )}
       </div>
 
-      {/* 하단 3개 블록 대기칸 */}
       <div className="bg-white/95 backdrop-blur-md p-3 rounded-2xl border border-white shadow-2xs">
         <div className="text-[10px] font-bold text-slate-400 text-center mb-2">
           2초 안에 이어 놓으면 스피드 콤보! (가로·세로 한 줄 완성 시 제거)
@@ -2268,7 +2275,6 @@ function BlockFitGame({ rankings, onSaveScore }) {
         </div>
       </div>
 
-      {/* 손가락 위 떠다니는 드래그 미리보기 */}
       {dragState && !gameOver && (
         <div
           style={{
@@ -2333,17 +2339,342 @@ function BlockFitGame({ rankings, onSaveScore }) {
 }
 
 // ==========================================
-// 9-E. 게임 4종 통합 컨테이너 화면
+// 9-E. 게임 5: ⌨️ 말씀 타자 (설교 본문 절 단위 + 장절 마무리 속도 대결)
+// ==========================================
+function BibleTypingGame({ typingData, rankings, onSaveScore }) {
+  const verses = useMemo(() => {
+    const raw = Array.isArray(typingData?.verses) ? typingData.verses : [];
+    const cleaned = raw.map((v) => String(v || '').trim()).filter(Boolean);
+    return cleaned.length > 0 ? cleaned : INITIAL_PUBLIC_DATA.typingData.verses;
+  }, [typingData]);
+
+  const reference = useMemo(() => {
+    return (typingData?.reference || '').trim() || INITIAL_PUBLIC_DATA.typingData.reference;
+  }, [typingData]);
+
+  // 라운드 목록: 각 절 + 마지막 장절 입력
+  const rounds = useMemo(() => {
+    return [
+      ...verses.map((text, idx) => ({ kind: 'verse', label: `${idx + 1}절`, target: text })),
+      { kind: 'ref', label: '장절 마무리', target: reference }
+    ];
+  }, [verses, reference]);
+
+  const [isStarted, setIsStarted] = useState(false);
+  const [roundIdx, setRoundIdx] = useState(0);
+  const [inputVal, setInputVal] = useState('');
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [finished, setFinished] = useState(false);
+  const [finalScore, setFinalScore] = useState(0);
+  const [finalSeconds, setFinalSeconds] = useState(0);
+  const [shakeError, setShakeError] = useState(false);
+  const [playerName, setPlayerName] = useState('');
+  const [scoreSaved, setScoreSaved] = useState(false);
+
+  const startAtRef = useRef(0);
+  const timerRef = useRef(null);
+  const inputRef = useRef(null);
+
+  const currentRound = rounds[roundIdx] || rounds[0];
+
+  const stopTimer = () => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => stopTimer();
+  }, []);
+
+  const resetGame = () => {
+    stopTimer();
+    setIsStarted(false);
+    setRoundIdx(0);
+    setInputVal('');
+    setElapsedMs(0);
+    setFinished(false);
+    setFinalScore(0);
+    setFinalSeconds(0);
+    setShakeError(false);
+    setScoreSaved(false);
+  };
+
+  const handleStart = () => {
+    resetGame();
+    setIsStarted(true);
+    startAtRef.current = Date.now();
+    timerRef.current = setInterval(() => {
+      setElapsedMs(Date.now() - startAtRef.current);
+    }, 50);
+    setTimeout(() => {
+      inputRef.current?.focus();
+    }, 60);
+  };
+
+  const normalizeText = (s, ignoreSpaces = false) => {
+    const t = String(s || '').trim().replace(/\s+/g, ' ');
+    return ignoreSpaces ? t.replace(/\s+/g, '').toLowerCase() : t;
+  };
+
+  const checkAndAdvance = (rawVal) => {
+    const isRef = currentRound.kind === 'ref';
+    const userNorm = normalizeText(rawVal, isRef);
+    const targetNorm = normalizeText(currentRound.target, isRef);
+
+    if (userNorm === targetNorm) {
+      if (roundIdx < rounds.length - 1) {
+        setRoundIdx((prev) => prev + 1);
+        setInputVal('');
+        setTimeout(() => inputRef.current?.focus(), 40);
+      } else {
+        stopTimer();
+        const totalMs = Math.max(500, Date.now() - startAtRef.current);
+        const secs = Math.round((totalMs / 1000) * 10) / 10;
+        const totalChars = rounds.reduce((sum, r) => sum + r.target.length, 0);
+        // 글자 수 기반 기준 점수에서 소요 시간 페널티를 뺀 점수 (높을수록 1등)
+        const baseScore = totalChars * 25;
+        const timePenalty = Math.round(secs * 14);
+        const computedScore = Math.max(100, baseScore - timePenalty);
+
+        setFinalSeconds(secs);
+        setFinalScore(computedScore);
+        setFinished(true);
+      }
+      return true;
+    }
+    return false;
+  };
+
+  const handleInputChange = (e) => {
+    const next = e.target.value;
+    setInputVal(next);
+    if (isStarted && !finished) {
+      checkAndAdvance(next);
+    }
+  };
+
+  const handleFormSubmit = (e) => {
+    e.preventDefault();
+    if (!isStarted || finished) return;
+    const matched = checkAndAdvance(inputVal);
+    if (!matched) {
+      setShakeError(true);
+      setTimeout(() => setShakeError(false), 380);
+    }
+  };
+
+  const handleRecordSubmit = (e) => {
+    e.preventDefault();
+    if (!playerName.trim() || finalScore <= 0) return;
+    onSaveScore(playerName.trim(), finalScore, finalSeconds);
+    setScoreSaved(true);
+  };
+
+  const renderTargetChars = () => {
+    const target = currentRound.target;
+    return target.split('').map((ch, idx) => {
+      let colorClass = 'text-slate-400';
+      if (idx < inputVal.length) {
+        colorClass = inputVal[idx] === ch ? 'text-emerald-600 font-bold' : 'text-rose-500 bg-rose-50 rounded';
+      }
+      return (
+        <span key={idx} className={colorClass}>
+          {ch}
+        </span>
+      );
+    });
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="bg-slate-900 text-white p-3.5 rounded-2xl flex items-center justify-between shadow-md">
+        <div>
+          <div className="text-[10px] text-emerald-300 font-bold flex items-center gap-1.5">
+            <span>이번 주 본문 · {reference}</span>
+          </div>
+          <div className="text-xl font-extrabold tabular-nums">
+            {(finished ? finalSeconds : elapsedMs / 1000).toFixed(1)}초
+            <span className="text-xs font-semibold text-amber-300 ml-2">
+              {roundIdx + 1} / {rounds.length}단계
+            </span>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={resetGame}
+          className="flex items-center gap-1 text-xs font-bold bg-white/15 px-3 py-1.5 rounded-xl hover:bg-white/25"
+        >
+          <RotateCcw className="w-3.5 h-3.5" /> 다시 시작
+        </button>
+      </div>
+
+      <div className="bg-white/95 rounded-3xl border-2 border-slate-200 p-4 space-y-3 shadow-inner relative overflow-hidden">
+        {!isStarted && !finished && (
+          <div className="py-6 text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
+              <Keyboard className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900">말씀 타자 스피드 대결!</h3>
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                이번 주 설교 본문 <b>{reference}</b> ({verses.length}절)<br />
+                구절을 차례로 입력하고 마지막에 <b>장절</b>까지 치면 완료!
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleStart}
+              className="w-full py-3 rounded-2xl bg-emerald-600 text-white text-sm font-extrabold hover:bg-emerald-700 shadow-md flex items-center justify-center gap-1.5"
+            >
+              <Play className="w-4 h-4 fill-current" /> 타자 시작하기
+            </button>
+          </div>
+        )}
+
+        {isStarted && !finished && (
+          <form onSubmit={handleFormSubmit} className="space-y-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className={`px-2.5 py-0.5 rounded-full font-extrabold ${
+                currentRound.kind === 'ref'
+                  ? 'bg-indigo-100 text-indigo-700'
+                  : 'bg-emerald-100 text-emerald-800'
+              }`}>
+                {currentRound.label}
+              </span>
+              <span className="text-[11px] font-semibold text-slate-400">
+                {currentRound.kind === 'ref'
+                  ? '띄어쓰기는 상관없어요!'
+                  : '오타 없이 그대로 입력하세요'}
+              </span>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-[15px] leading-[1.75] tracking-[-0.01em] break-keep font-verse">
+              {renderTargetChars()}
+            </div>
+
+            <input
+              ref={inputRef}
+              type="text"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              onPaste={(e) => {
+                e.preventDefault();
+                alert('붙여넣기는 사용할 수 없습니다. 직접 타이핑해 주세요!');
+              }}
+              value={inputVal}
+              onChange={handleInputChange}
+              placeholder={
+                currentRound.kind === 'ref'
+                  ? `장절 입력 (예: ${reference})`
+                  : '위 말씀을 그대로 입력하세요'
+              }
+              className={`w-full px-3.5 py-3 rounded-xl border text-sm font-bold focus:outline-none transition ${
+                shakeError
+                  ? 'border-rose-500 bg-rose-50'
+                  : 'border-emerald-400 bg-white focus:ring-2 focus:ring-emerald-200'
+              }`}
+            />
+
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-slate-800"
+            >
+              확인 (정확히 입력하면 자동 다음 단계)
+            </button>
+          </form>
+        )}
+
+        {finished && (
+          <div className="py-3 text-center space-y-3">
+            <div className="text-2xl">⌨️</div>
+            <h3 className="text-lg font-extrabold text-slate-900">말씀 타자 완주!</h3>
+            <div className="space-y-0.5">
+              <div className="text-3xl font-black text-emerald-600">{finalScore.toLocaleString()}점</div>
+              <div className="text-xs font-bold text-slate-500">소요 시간 {finalSeconds.toFixed(1)}초 · {reference}</div>
+            </div>
+
+            {!scoreSaved ? (
+              <form onSubmit={handleRecordSubmit} className="space-y-2 pt-1">
+                <input
+                  type="text"
+                  required
+                  placeholder="학년 이름 (예: 중2 이주원)"
+                  value={playerName}
+                  onChange={(e) => setPlayerName(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-center font-bold"
+                />
+                <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">
+                  🏆 말씀 타자 명예의 전당 등록하기
+                </button>
+              </form>
+            ) : (
+              <p className="text-xs font-bold text-emerald-700 bg-emerald-50 py-2 rounded-xl">
+                ✨ {playerName} 친구의 {finalSeconds.toFixed(1)}초 기록 등록 완료!
+              </p>
+            )}
+
+            <button
+              type="button"
+              onClick={handleStart}
+              className="w-full py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold"
+            >
+              기록 단축 다시 도전하기
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
+        <div className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+          <Trophy className="w-4 h-4 text-emerald-600" /> 말씀 타자 최고 기록 TOP 5
+        </div>
+        {rankings.length > 0 ? (
+          <div className="space-y-1.5">
+            {rankings.slice(0, 5).map((r, idx) => (
+              <div key={idx} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-slate-50">
+                <div className="flex items-center gap-2">
+                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold ${
+                    idx === 0 ? 'bg-amber-400 text-white' : idx === 1 ? 'bg-slate-400 text-white' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-slate-600'
+                  }`}>
+                    {idx + 1}
+                  </span>
+                  <span className="font-bold text-slate-800">{r.name}</span>
+                </div>
+                <span className="font-extrabold text-emerald-700">
+                  {r.score.toLocaleString()}점
+                  {typeof r.seconds === 'number' && (
+                    <span className="text-[10px] font-semibold text-slate-500 ml-1">({r.seconds.toFixed(1)}초)</span>
+                  )}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-slate-500">아직 등록된 기록이 없습니다. 첫 번째 타자 왕에 도전해 보세요!</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ==========================================
+// 9-F. 게임 5종 통합 컨테이너 화면
 // ==========================================
 function MiniGameCenter({
   crownRankings,
   doveRankings,
   babelRankings,
   blockRankings,
+  typingRankings,
+  typingData,
   onSaveCrown,
   onSaveDove,
   onSaveBabel,
   onSaveBlock,
+  onSaveTyping,
   onBack
 }) {
   const [selectedGame, setSelectedGame] = useState('crown');
@@ -2363,10 +2694,10 @@ function MiniGameCenter({
         </span>
       </div>
 
-      <div className="grid grid-cols-4 gap-1 bg-white/85 backdrop-blur-md p-1.5 rounded-2xl border border-white shadow-2xs">
+      <div className="grid grid-cols-5 gap-1 bg-white/85 backdrop-blur-md p-1.5 rounded-2xl border border-white shadow-2xs">
         <button
           onClick={() => setSelectedGame('crown')}
-          className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold transition flex items-center justify-center gap-0.5 ${
+          className={`py-2 px-0.5 rounded-xl text-[10px] font-extrabold transition flex flex-col items-center justify-center gap-0.5 ${
             selectedGame === 'crown'
               ? 'bg-emerald-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
@@ -2376,7 +2707,7 @@ function MiniGameCenter({
         </button>
         <button
           onClick={() => setSelectedGame('dove')}
-          className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold transition flex items-center justify-center gap-0.5 ${
+          className={`py-2 px-0.5 rounded-xl text-[10px] font-extrabold transition flex flex-col items-center justify-center gap-0.5 ${
             selectedGame === 'dove'
               ? 'bg-sky-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
@@ -2386,7 +2717,7 @@ function MiniGameCenter({
         </button>
         <button
           onClick={() => setSelectedGame('babel')}
-          className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold transition flex items-center justify-center gap-0.5 ${
+          className={`py-2 px-0.5 rounded-xl text-[10px] font-extrabold transition flex flex-col items-center justify-center gap-0.5 ${
             selectedGame === 'babel'
               ? 'bg-amber-500 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
@@ -2396,13 +2727,23 @@ function MiniGameCenter({
         </button>
         <button
           onClick={() => setSelectedGame('block')}
-          className={`py-2 px-1 rounded-xl text-[10.5px] font-extrabold transition flex items-center justify-center gap-0.5 ${
+          className={`py-2 px-0.5 rounded-xl text-[10px] font-extrabold transition flex flex-col items-center justify-center gap-0.5 ${
             selectedGame === 'block'
               ? 'bg-indigo-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
           <span>🧩</span> 블록핏
+        </button>
+        <button
+          onClick={() => setSelectedGame('typing')}
+          className={`py-2 px-0.5 rounded-xl text-[10px] font-extrabold transition flex flex-col items-center justify-center gap-0.5 ${
+            selectedGame === 'typing'
+              ? 'bg-teal-600 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <span>⌨️</span> 타자
         </button>
       </div>
 
@@ -2417,6 +2758,9 @@ function MiniGameCenter({
       )}
       {selectedGame === 'block' && (
         <BlockFitGame rankings={blockRankings} onSaveScore={onSaveBlock} />
+      )}
+      {selectedGame === 'typing' && (
+        <BibleTypingGame typingData={typingData} rankings={typingRankings} onSaveScore={onSaveTyping} />
       )}
     </div>
   );
@@ -2439,6 +2783,11 @@ export default function App() {
   const [noticeTitleInput, setNoticeTitleInput] = useState('');
   const [noticeContentInput, setNoticeContentInput] = useState('');
   const importantPopupShownSigRef = useRef('');
+
+  // 말씀 타자 관리자 입력 상태
+  const [typingRefInput, setTypingRefInput] = useState(INITIAL_PUBLIC_DATA.typingData.reference);
+  const [typingVersesInput, setTypingVersesInput] = useState(INITIAL_PUBLIC_DATA.typingData.verses.join('\n'));
+  const [resetTypingRankingOnSave, setResetTypingRankingOnSave] = useState(true);
 
   const [showWelcomeBellPopup, setShowWelcomeBellPopup] = useState(false);
   const [showAlreadyOnPopup, setShowAlreadyOnPopup] = useState(false);
@@ -2518,7 +2867,6 @@ export default function App() {
     return () => stopListen();
   }, []);
 
-  // 말씀카드가 닫힌 뒤 중요 공지 팝업 자동 노출
   useEffect(() => {
     if (!isLoaded || showVerseCard) return;
     const n = publicData.notice;
@@ -2697,6 +3045,10 @@ export default function App() {
             ...INITIAL_PUBLIC_DATA.notice,
             ...(raw.notice || {})
           };
+          const mergedTyping = {
+            ...INITIAL_PUBLIC_DATA.typingData,
+            ...(raw.typingData || {})
+          };
 
           let orderData = raw.worshipOrder ?? INITIAL_PUBLIC_DATA.worshipOrder;
           const currentWeekKey = getMondayWeekKey();
@@ -2728,6 +3080,7 @@ export default function App() {
             ...prev,
             season: raw.season ?? prev.season,
             notice: mergedNotice,
+            typingData: mergedTyping,
             praises: raw.praises ?? prev.praises,
             calendar: raw.calendar ?? prev.calendar,
             worshipOrder: orderData,
@@ -2737,6 +3090,7 @@ export default function App() {
             doveRanking: raw.doveRanking ?? prev.doveRanking,
             babelRanking: raw.babelRanking ?? prev.babelRanking,
             blockRanking: raw.blockRanking ?? prev.blockRanking,
+            typingRanking: raw.typingRanking ?? prev.typingRanking,
             luckyEvent: mergedLucky,
             monthlyBirthdays: raw.monthlyBirthdays ?? prev.monthlyBirthdays
           }));
@@ -2744,6 +3098,12 @@ export default function App() {
           setNoticeImportantInput(Boolean(mergedNotice.isImportantPopup));
           setNoticeTitleInput(mergedNotice.title || '');
           setNoticeContentInput(mergedNotice.content || '');
+          setTypingRefInput(mergedTyping.reference || INITIAL_PUBLIC_DATA.typingData.reference);
+          setTypingVersesInput(
+            Array.isArray(mergedTyping.verses) && mergedTyping.verses.length > 0
+              ? mergedTyping.verses.join('\n')
+              : INITIAL_PUBLIC_DATA.typingData.verses.join('\n')
+          );
           setEventPrizeInput(mergedLucky.prizeName || '빙그레 바나나우유 🍌');
           setEventMaxInput(mergedLucky.maxWinners || 3);
           setEventChanceInput(mergedLucky.winChance || 20);
@@ -2912,6 +3272,36 @@ export default function App() {
     );
   };
 
+  const handleSaveTypingData = async (e) => {
+    e.preventDefault();
+    const refText = typingRefInput.trim();
+    const verseLines = typingVersesInput
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    if (!refText || verseLines.length === 0) {
+      alert("장절과 본문 구절을 1절 이상 입력해 주세요.");
+      return;
+    }
+
+    const payload = {
+      typingData: {
+        reference: refText,
+        verses: verseLines
+      }
+    };
+    if (resetTypingRankingOnSave) {
+      payload.typingRanking = [];
+    }
+    await syncPublicData(payload);
+    alert(
+      resetTypingRankingOnSave
+        ? `말씀 타자 본문(${refText}, ${verseLines.length}절)이 저장되고 타자 랭킹이 초기화되었습니다!`
+        : `말씀 타자 본문(${refText}, ${verseLines.length}절)이 저장되었습니다!`
+    );
+  };
+
   const handleClaimLuckyPrize = async (e) => {
     e.preventDefault();
     if (!luckyWinnerInput.trim()) return;
@@ -2992,6 +3382,14 @@ export default function App() {
       .sort((a, b) => b.score - a.score)
       .slice(0, 10);
     syncPublicData({ blockRanking: updated });
+  };
+
+  const handleSaveTypingScore = (name, newScore, seconds) => {
+    const currentList = publicData.typingRanking || [];
+    const updated = [...currentList, { name, score: newScore, seconds }]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 10);
+    syncPublicData({ typingRanking: updated });
   };
 
   const handlePinSubmit = (e) => {
@@ -3797,9 +4195,9 @@ export default function App() {
                   </div>
                   <div>
                     <div className="text-[11px] font-bold text-amber-200 flex items-center gap-1">
-                      <Gamepad2 className="w-3.5 h-3.5" /> 기록 깨기 미니게임 4종!
+                      <Gamepad2 className="w-3.5 h-3.5" /> 기록 깨기 미니게임 5종!
                     </div>
-                    <div className="text-sm font-extrabold">면류관 · 비둘기 · 바벨탑 · 블록핏</div>
+                    <div className="text-sm font-extrabold">면류관 · 비둘기 · 바벨탑 · 블록핏 · 타자</div>
                     <div className="text-[11px] text-white/80">명예의 전당 최고 기록에 도전하세요!</div>
                   </div>
                 </div>
@@ -3816,10 +4214,13 @@ export default function App() {
               doveRankings={publicData.doveRanking || []}
               babelRankings={publicData.babelRanking || []}
               blockRankings={publicData.blockRanking || []}
+              typingRankings={publicData.typingRanking || []}
+              typingData={publicData.typingData}
               onSaveCrown={handleSaveCrownScore}
               onSaveDove={handleSaveDoveScore}
               onSaveBabel={handleSaveBabelScore}
               onSaveBlock={handleSaveBlockScore}
+              onSaveTyping={handleSaveTypingScore}
               onBack={handleGoBack}
             />
           )}
@@ -4873,6 +5274,44 @@ export default function App() {
                     </button>
                   </form>
 
+                  {/* 이번 주 말씀 타자 본문 설정 */}
+                  <form onSubmit={handleSaveTypingData} className="p-4 rounded-2xl bg-white/95 border border-teal-200 space-y-3 shadow-2xs">
+                    <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                      <Keyboard className="w-4 h-4 text-teal-600" /> 말씀 타자 게임 본문 설정
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      placeholder="성경 장절 (예: 에베소서 2:21-22)"
+                      value={typingRefInput}
+                      onChange={(e) => setTypingRefInput(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
+                    />
+                    <textarea
+                      rows={4}
+                      required
+                      placeholder="한 줄에 1절씩 입력하세요 (2~3절 권장)"
+                      value={typingVersesInput}
+                      onChange={(e) => setTypingVersesInput(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs leading-relaxed"
+                    />
+                    <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={resetTypingRankingOnSave}
+                        onChange={(e) => setResetTypingRankingOnSave(e.target.checked)}
+                        className="rounded accent-teal-600"
+                      />
+                      <span>저장할 때 말씀 타자 랭킹 함께 초기화 (주간 대결용)</span>
+                    </label>
+                    <button
+                      type="submit"
+                      className="w-full py-2.5 rounded-xl bg-teal-600 text-white text-xs font-extrabold hover:bg-teal-700"
+                    >
+                      말씀 타자 본문 저장하기
+                    </button>
+                  </form>
+
                   <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 space-y-3 shadow-2xs">
                     <div className="flex items-center justify-between">
                       <div className="text-sm font-extrabold text-amber-950 flex items-center gap-1.5">
@@ -5190,12 +5629,18 @@ export default function App() {
                   </form>
 
                   <div className="p-4 rounded-2xl bg-white/95 border border-white flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-700">미니게임 4종 랭킹 초기화</span>
+                    <span className="text-xs font-bold text-slate-700">미니게임 5종 랭킹 초기화</span>
                     <button
                       type="button"
                       onClick={() => {
-                        if (window.confirm("면류관, 성령의 비둘기, 바벨탑, 블록핏 랭킹을 모두 초기화할까요?")) {
-                          syncPublicData({ gameRanking: [], doveRanking: [], babelRanking: [], blockRanking: [] });
+                        if (window.confirm("면류관, 성령의 비둘기, 바벨탑, 블록핏, 말씀 타자 랭킹을 모두 초기화할까요?")) {
+                          syncPublicData({
+                            gameRanking: [],
+                            doveRanking: [],
+                            babelRanking: [],
+                            blockRanking: [],
+                            typingRanking: []
+                          });
                         }
                       }}
                       className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200"
@@ -5272,7 +5717,6 @@ export default function App() {
           />
         )}
 
-        {/* 공지사항 상세 / 중요 공지 큰 팝업 */}
         {showNoticePopup && (
           <div
             className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
