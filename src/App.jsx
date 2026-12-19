@@ -289,7 +289,7 @@ const INITIAL_PUBLIC_DATA = {
     content: '이번 주일 예배는 오전 11시 청소년부실에서 드립니다.\n예배 후 학년별 소그룹 모임과 퀴즈 시상이 있으니 성경책과 필기도구를 지참해 주세요!'
   },
   typingData: {
-    reference: '에베소서 2:21-22',
+    reference: '에베소서 2장 21절에서 22절',
     verses: [
       '그의 안에서 건물마다 서로 연결하여 주 안에서 성전이 되어 가고',
       '너희도 성령 안에서 하나님이 거하실 처소가 되기 위하여 그리스도 예수 안에서 함께 지어져 가느니라'
@@ -2339,7 +2339,7 @@ function BlockFitGame({ rankings, onSaveScore }) {
 }
 
 // ==========================================
-// 9-E. 게임 5: ⌨️ 말씀 타자 (설교 본문 절 단위 + 장절 마무리 속도 대결)
+// 9-E. 게임 5: ⌨️ 말씀 타자 (전체 본문 한 번에 + 오타 감점 + 한글 장절)
 // ==========================================
 function BibleTypingGame({ typingData, rankings, onSaveScore }) {
   const verses = useMemo(() => {
@@ -2352,30 +2352,25 @@ function BibleTypingGame({ typingData, rankings, onSaveScore }) {
     return (typingData?.reference || '').trim() || INITIAL_PUBLIC_DATA.typingData.reference;
   }, [typingData]);
 
-  // 라운드 목록: 각 절 + 마지막 장절 입력
-  const rounds = useMemo(() => {
-    return [
-      ...verses.map((text, idx) => ({ kind: 'verse', label: `${idx + 1}절`, target: text })),
-      { kind: 'ref', label: '장절 마무리', target: reference }
-    ];
+  const fullTargetText = useMemo(() => {
+    return `${verses.join(' ')} (${reference})`;
   }, [verses, reference]);
 
   const [isStarted, setIsStarted] = useState(false);
-  const [roundIdx, setRoundIdx] = useState(0);
   const [inputVal, setInputVal] = useState('');
   const [elapsedMs, setElapsedMs] = useState(0);
+  const [mistakeCount, setMistakeCount] = useState(0);
   const [finished, setFinished] = useState(false);
   const [finalScore, setFinalScore] = useState(0);
   const [finalSeconds, setFinalSeconds] = useState(0);
-  const [shakeError, setShakeError] = useState(false);
   const [playerName, setPlayerName] = useState('');
   const [scoreSaved, setScoreSaved] = useState(false);
 
   const startAtRef = useRef(0);
   const timerRef = useRef(null);
   const inputRef = useRef(null);
-
-  const currentRound = rounds[roundIdx] || rounds[0];
+  const prevLenRef = useRef(0);
+  const countedErrorIdxRef = useRef(new Set());
 
   const stopTimer = () => {
     if (timerRef.current) {
@@ -2391,14 +2386,15 @@ function BibleTypingGame({ typingData, rankings, onSaveScore }) {
   const resetGame = () => {
     stopTimer();
     setIsStarted(false);
-    setRoundIdx(0);
     setInputVal('');
     setElapsedMs(0);
+    setMistakeCount(0);
     setFinished(false);
     setFinalScore(0);
     setFinalSeconds(0);
-    setShakeError(false);
     setScoreSaved(false);
+    prevLenRef.current = 0;
+    countedErrorIdxRef.current = new Set();
   };
 
   const handleStart = () => {
@@ -2408,61 +2404,59 @@ function BibleTypingGame({ typingData, rankings, onSaveScore }) {
     timerRef.current = setInterval(() => {
       setElapsedMs(Date.now() - startAtRef.current);
     }, 50);
-    setTimeout(() => {
-      inputRef.current?.focus();
-    }, 60);
+    setTimeout(() => inputRef.current?.focus(), 60);
   };
 
-  const normalizeText = (s, ignoreSpaces = false) => {
-    const t = String(s || '').trim().replace(/\s+/g, ' ');
-    return ignoreSpaces ? t.replace(/\s+/g, '').toLowerCase() : t;
-  };
+  const finishTyping = (typedText) => {
+    stopTimer();
+    const totalMs = Math.max(500, Date.now() - startAtRef.current);
+    const secs = Math.round((totalMs / 1000) * 10) / 10;
 
-  const checkAndAdvance = (rawVal) => {
-    const isRef = currentRound.kind === 'ref';
-    const userNorm = normalizeText(rawVal, isRef);
-    const targetNorm = normalizeText(currentRound.target, isRef);
-
-    if (userNorm === targetNorm) {
-      if (roundIdx < rounds.length - 1) {
-        setRoundIdx((prev) => prev + 1);
-        setInputVal('');
-        setTimeout(() => inputRef.current?.focus(), 40);
-      } else {
-        stopTimer();
-        const totalMs = Math.max(500, Date.now() - startAtRef.current);
-        const secs = Math.round((totalMs / 1000) * 10) / 10;
-        const totalChars = rounds.reduce((sum, r) => sum + r.target.length, 0);
-        // 글자 수 기반 기준 점수에서 소요 시간 페널티를 뺀 점수 (높을수록 1등)
-        const baseScore = totalChars * 25;
-        const timePenalty = Math.round(secs * 14);
-        const computedScore = Math.max(100, baseScore - timePenalty);
-
-        setFinalSeconds(secs);
-        setFinalScore(computedScore);
-        setFinished(true);
+    let extraErrors = 0;
+    const compareLen = Math.max(fullTargetText.length, typedText.length);
+    for (let i = 0; i < compareLen; i++) {
+      if (typedText[i] !== fullTargetText[i] && !countedErrorIdxRef.current.has(i)) {
+        extraErrors++;
       }
-      return true;
     }
-    return false;
+    const totalMistakes = mistakeCount + extraErrors;
+
+    const baseScore = fullTargetText.length * 25;
+    const timePenalty = Math.round(secs * 12);
+    const mistakePenalty = totalMistakes * 35;
+    const computedScore = Math.max(50, baseScore - timePenalty - mistakePenalty);
+
+    setMistakeCount(totalMistakes);
+    setFinalSeconds(secs);
+    setFinalScore(computedScore);
+    setFinished(true);
   };
 
   const handleInputChange = (e) => {
     const next = e.target.value;
+    if (!isStarted || finished) return;
+
+    if (next.length > prevLenRef.current) {
+      const idx = next.length - 1;
+      if (idx < fullTargetText.length && next[idx] !== fullTargetText[idx]) {
+        if (!countedErrorIdxRef.current.has(idx)) {
+          countedErrorIdxRef.current.add(idx);
+          setMistakeCount((c) => c + 1);
+        }
+      }
+    }
+    prevLenRef.current = next.length;
     setInputVal(next);
-    if (isStarted && !finished) {
-      checkAndAdvance(next);
+
+    if (next.length >= fullTargetText.length) {
+      finishTyping(next);
     }
   };
 
   const handleFormSubmit = (e) => {
     e.preventDefault();
     if (!isStarted || finished) return;
-    const matched = checkAndAdvance(inputVal);
-    if (!matched) {
-      setShakeError(true);
-      setTimeout(() => setShakeError(false), 380);
-    }
+    finishTyping(inputVal);
   };
 
   const handleRecordSubmit = (e) => {
@@ -2473,11 +2467,13 @@ function BibleTypingGame({ typingData, rankings, onSaveScore }) {
   };
 
   const renderTargetChars = () => {
-    const target = currentRound.target;
-    return target.split('').map((ch, idx) => {
+    return fullTargetText.split('').map((ch, idx) => {
       let colorClass = 'text-slate-400';
       if (idx < inputVal.length) {
-        colorClass = inputVal[idx] === ch ? 'text-emerald-600 font-bold' : 'text-rose-500 bg-rose-50 rounded';
+        colorClass =
+          inputVal[idx] === ch
+            ? 'text-emerald-700 font-bold'
+            : 'text-rose-600 bg-rose-100/90 rounded px-[1px]';
       }
       return (
         <span key={idx} className={colorClass}>
@@ -2492,12 +2488,13 @@ function BibleTypingGame({ typingData, rankings, onSaveScore }) {
       <div className="bg-slate-900 text-white p-3.5 rounded-2xl flex items-center justify-between shadow-md">
         <div>
           <div className="text-[10px] text-emerald-300 font-bold flex items-center gap-1.5">
-            <span>이번 주 본문 · {reference}</span>
+            <span>{reference}</span>
+            <span className="text-rose-300">오타 감점 -{mistakeCount * 35}점</span>
           </div>
           <div className="text-xl font-extrabold tabular-nums">
             {(finished ? finalSeconds : elapsedMs / 1000).toFixed(1)}초
             <span className="text-xs font-semibold text-amber-300 ml-2">
-              {roundIdx + 1} / {rounds.length}단계
+              {Math.min(inputVal.length, fullTargetText.length)} / {fullTargetText.length}자
             </span>
           </div>
         </div>
@@ -2510,17 +2507,17 @@ function BibleTypingGame({ typingData, rankings, onSaveScore }) {
         </button>
       </div>
 
-      <div className="bg-white/95 rounded-3xl border-2 border-slate-200 p-4 space-y-3 shadow-inner relative overflow-hidden">
+      <div className="bg-white/95 rounded-3xl border-2 border-slate-200 p-4 space-y-3 shadow-inner">
         {!isStarted && !finished && (
           <div className="py-6 text-center space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
               <Keyboard className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-slate-900">말씀 타자 스피드 대결!</h3>
+              <h3 className="text-base font-extrabold text-slate-900">말씀 타자 한 번에 완주!</h3>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                이번 주 설교 본문 <b>{reference}</b> ({verses.length}절)<br />
-                구절을 차례로 입력하고 마지막에 <b>장절</b>까지 치면 완료!
+                <b>{reference}</b> 전체가 한 번에 나옵니다.<br />
+                틀려도 멈추지 않고 끝까지 이어 치세요 (오타당 -35점).
               </p>
             </div>
             <button
@@ -2535,28 +2532,13 @@ function BibleTypingGame({ typingData, rankings, onSaveScore }) {
 
         {isStarted && !finished && (
           <form onSubmit={handleFormSubmit} className="space-y-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className={`px-2.5 py-0.5 rounded-full font-extrabold ${
-                currentRound.kind === 'ref'
-                  ? 'bg-indigo-100 text-indigo-700'
-                  : 'bg-emerald-100 text-emerald-800'
-              }`}>
-                {currentRound.label}
-              </span>
-              <span className="text-[11px] font-semibold text-slate-400">
-                {currentRound.kind === 'ref'
-                  ? '띄어쓰기는 상관없어요!'
-                  : '오타 없이 그대로 입력하세요'}
-              </span>
-            </div>
-
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-[15px] leading-[1.75] tracking-[-0.01em] break-keep font-verse">
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-[14.5px] leading-[1.85] break-keep font-verse max-h-48 overflow-y-auto">
               {renderTargetChars()}
             </div>
 
-            <input
+            <textarea
               ref={inputRef}
-              type="text"
+              rows={4}
               autoComplete="off"
               autoCorrect="off"
               spellCheck={false}
@@ -2566,23 +2548,15 @@ function BibleTypingGame({ typingData, rankings, onSaveScore }) {
               }}
               value={inputVal}
               onChange={handleInputChange}
-              placeholder={
-                currentRound.kind === 'ref'
-                  ? `장절 입력 (예: ${reference})`
-                  : '위 말씀을 그대로 입력하세요'
-              }
-              className={`w-full px-3.5 py-3 rounded-xl border text-sm font-bold focus:outline-none transition ${
-                shakeError
-                  ? 'border-rose-500 bg-rose-50'
-                  : 'border-emerald-400 bg-white focus:ring-2 focus:ring-emerald-200'
-              }`}
+              placeholder={`위 본문과 끝의 (${reference})까지 끊지 말고 이어 치세요`}
+              className="w-full px-3.5 py-3 rounded-xl border border-emerald-400 bg-white text-sm font-bold leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-200"
             />
 
             <button
               type="submit"
               className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-slate-800"
             >
-              확인 (정확히 입력하면 자동 다음 단계)
+              지금까지 입력한 내용으로 기록 완료
             </button>
           </form>
         )}
@@ -2590,10 +2564,12 @@ function BibleTypingGame({ typingData, rankings, onSaveScore }) {
         {finished && (
           <div className="py-3 text-center space-y-3">
             <div className="text-2xl">⌨️</div>
-            <h3 className="text-lg font-extrabold text-slate-900">말씀 타자 완주!</h3>
+            <h3 className="text-lg font-extrabold text-slate-900">말씀 타자 완료!</h3>
             <div className="space-y-0.5">
               <div className="text-3xl font-black text-emerald-600">{finalScore.toLocaleString()}점</div>
-              <div className="text-xs font-bold text-slate-500">소요 시간 {finalSeconds.toFixed(1)}초 · {reference}</div>
+              <div className="text-xs font-bold text-slate-500">
+                {finalSeconds.toFixed(1)}초 · 오타 {mistakeCount}회 (-{mistakeCount * 35}점)
+              </div>
             </div>
 
             {!scoreSaved ? (
@@ -2621,7 +2597,7 @@ function BibleTypingGame({ typingData, rankings, onSaveScore }) {
               onClick={handleStart}
               className="w-full py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold"
             >
-              기록 단축 다시 도전하기
+              다시 도전하기
             </button>
           </div>
         )}
@@ -2784,7 +2760,6 @@ export default function App() {
   const [noticeContentInput, setNoticeContentInput] = useState('');
   const importantPopupShownSigRef = useRef('');
 
-  // 말씀 타자 관리자 입력 상태
   const [typingRefInput, setTypingRefInput] = useState(INITIAL_PUBLIC_DATA.typingData.reference);
   const [typingVersesInput, setTypingVersesInput] = useState(INITIAL_PUBLIC_DATA.typingData.verses.join('\n'));
   const [resetTypingRankingOnSave, setResetTypingRankingOnSave] = useState(true);
@@ -5274,7 +5249,6 @@ export default function App() {
                     </button>
                   </form>
 
-                  {/* 이번 주 말씀 타자 본문 설정 */}
                   <form onSubmit={handleSaveTypingData} className="p-4 rounded-2xl bg-white/95 border border-teal-200 space-y-3 shadow-2xs">
                     <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
                       <Keyboard className="w-4 h-4 text-teal-600" /> 말씀 타자 게임 본문 설정
@@ -5282,7 +5256,7 @@ export default function App() {
                     <input
                       type="text"
                       required
-                      placeholder="성경 장절 (예: 에베소서 2:21-22)"
+                      placeholder="성경 장절 (예: 에베소서 2장 21절에서 22절)"
                       value={typingRefInput}
                       onChange={(e) => setTypingRefInput(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
@@ -5290,7 +5264,7 @@ export default function App() {
                     <textarea
                       rows={4}
                       required
-                      placeholder="한 줄에 1절씩 입력하세요 (2~3절 권장)"
+                      placeholder="한 줄에 1절씩 입력하세요 (전체가 한 번에 이어져 나옵니다)"
                       value={typingVersesInput}
                       onChange={(e) => setTypingVersesInput(e.target.value)}
                       className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs leading-relaxed"
