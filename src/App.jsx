@@ -2339,22 +2339,12 @@ function BlockFitGame({ rankings, onSaveScore }) {
 }
 
 // ==========================================
-// 9-E. 게임 5: ⌨️ 말씀 타자 (전체 본문 한 번에 + 오타 감점 + 한글 장절)
+// 9-E. 게임 5: ⌨️ 말씀 타자 (오늘의 말씀 한 절 + 오타 있어도 계속 입력, 오타 감점)
 // ==========================================
-function BibleTypingGame({ typingData, rankings, onSaveScore }) {
-  const verses = useMemo(() => {
-    const raw = Array.isArray(typingData?.verses) ? typingData.verses : [];
-    const cleaned = raw.map((v) => String(v || '').trim()).filter(Boolean);
-    return cleaned.length > 0 ? cleaned : INITIAL_PUBLIC_DATA.typingData.verses;
-  }, [typingData]);
-
-  const reference = useMemo(() => {
-    return (typingData?.reference || '').trim() || INITIAL_PUBLIC_DATA.typingData.reference;
-  }, [typingData]);
-
-  const fullTargetText = useMemo(() => {
-    return `${verses.join(' ')} (${reference})`;
-  }, [verses, reference]);
+function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
+  // 들어올 때 보여주는 오늘의 말씀 한 절을 그대로 사용한다. 날짜가 바뀌면 구절도 자동으로 바뀐다.
+  const reference = dailyVerse?.ref || DAILY_VERSES[0].ref;
+  const fullTargetText = (dailyVerse?.verse || DAILY_VERSES[0].verse).trim();
 
   const [isStarted, setIsStarted] = useState(false);
   const [inputVal, setInputVal] = useState('');
@@ -2514,10 +2504,10 @@ function BibleTypingGame({ typingData, rankings, onSaveScore }) {
               <Keyboard className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-base font-extrabold text-slate-900">말씀 타자 한 번에 완주!</h3>
+              <h3 className="text-base font-extrabold text-slate-900">오늘의 말씀 한 절 타자!</h3>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                <b>{reference}</b> 전체가 한 번에 나옵니다.<br />
-                틀려도 멈추지 않고 끝까지 이어 치세요 (오타당 -35점).
+                오늘 들어올 때 본 말씀 <b>{reference}</b> 한 절입니다. 매일 새 구절로 바뀝니다.<br />
+                오타가 있어도 멈추지 않고 그냥 끝까지 이어 치세요 (오타당 -35점).
               </p>
             </div>
             <button
@@ -2548,7 +2538,7 @@ function BibleTypingGame({ typingData, rankings, onSaveScore }) {
               }}
               value={inputVal}
               onChange={handleInputChange}
-              placeholder={`위 본문과 끝의 (${reference})까지 끊지 말고 이어 치세요`}
+              placeholder="위 말씀 한 절을 끊지 말고 이어 치세요. 오타가 있어도 그냥 계속 치면 됩니다"
               className="w-full px-3.5 py-3 rounded-xl border border-emerald-400 bg-white text-sm font-bold leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-200"
             />
 
@@ -2645,7 +2635,7 @@ function MiniGameCenter({
   babelRankings,
   blockRankings,
   typingRankings,
-  typingData,
+  dailyVerse,
   onSaveCrown,
   onSaveDove,
   onSaveBabel,
@@ -2736,7 +2726,7 @@ function MiniGameCenter({
         <BlockFitGame rankings={blockRankings} onSaveScore={onSaveBlock} />
       )}
       {selectedGame === 'typing' && (
-        <BibleTypingGame typingData={typingData} rankings={typingRankings} onSaveScore={onSaveTyping} />
+        <BibleTypingGame dailyVerse={dailyVerse} rankings={typingRankings} onSaveScore={onSaveTyping} />
       )}
     </div>
   );
@@ -4190,7 +4180,7 @@ export default function App() {
               babelRankings={publicData.babelRanking || []}
               blockRankings={publicData.blockRanking || []}
               typingRankings={publicData.typingRanking || []}
-              typingData={publicData.typingData}
+              dailyVerse={todayVerse}
               onSaveCrown={handleSaveCrownScore}
               onSaveDove={handleSaveDoveScore}
               onSaveBabel={handleSaveBabelScore}
@@ -5249,42 +5239,14 @@ export default function App() {
                     </button>
                   </form>
 
-                  <form onSubmit={handleSaveTypingData} className="p-4 rounded-2xl bg-white/95 border border-teal-200 space-y-3 shadow-2xs">
+                  <div className="p-4 rounded-2xl bg-white/95 border border-teal-200 space-y-1.5 shadow-2xs">
                     <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-                      <Keyboard className="w-4 h-4 text-teal-600" /> 말씀 타자 게임 본문 설정
+                      <Keyboard className="w-4 h-4 text-teal-600" /> 말씀 타자 게임 본문
                     </div>
-                    <input
-                      type="text"
-                      required
-                      placeholder="성경 장절 (예: 에베소서 2장 21절에서 22절)"
-                      value={typingRefInput}
-                      onChange={(e) => setTypingRefInput(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"
-                    />
-                    <textarea
-                      rows={4}
-                      required
-                      placeholder="한 줄에 1절씩 입력하세요 (전체가 한 번에 이어져 나옵니다)"
-                      value={typingVersesInput}
-                      onChange={(e) => setTypingVersesInput(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs leading-relaxed"
-                    />
-                    <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={resetTypingRankingOnSave}
-                        onChange={(e) => setResetTypingRankingOnSave(e.target.checked)}
-                        className="rounded accent-teal-600"
-                      />
-                      <span>저장할 때 말씀 타자 랭킹 함께 초기화 (주간 대결용)</span>
-                    </label>
-                    <button
-                      type="submit"
-                      className="w-full py-2.5 rounded-xl bg-teal-600 text-white text-xs font-extrabold hover:bg-teal-700"
-                    >
-                      말씀 타자 본문 저장하기
-                    </button>
-                  </form>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      따로 설정하지 않습니다. 매일 들어올 때 보여주는 오늘의 말씀 한 절이 자동으로 타자 본문이 되고, 날짜가 바뀌면 구절도 바뀝니다.
+                    </p>
+                  </div>
 
                   <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 space-y-3 shadow-2xs">
                     <div className="flex items-center justify-between">
@@ -5602,25 +5564,49 @@ export default function App() {
                     </button>
                   </form>
 
-                  <div className="p-4 rounded-2xl bg-white/95 border border-white flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-700">미니게임 5종 랭킹 초기화</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (window.confirm("면류관, 성령의 비둘기, 바벨탑, 블록핏, 말씀 타자 랭킹을 모두 초기화할까요?")) {
-                          syncPublicData({
-                            gameRanking: [],
-                            doveRanking: [],
-                            babelRanking: [],
-                            blockRanking: [],
-                            typingRanking: []
-                          });
-                        }
-                      }}
-                      className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200"
-                    >
-                      전체 랭킹 초기화
-                    </button>
+                  <div className="p-4 rounded-2xl bg-white/95 border border-white space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold text-slate-800">미니게임 순위 리셋</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm("면류관, 성령의 비둘기, 바벨탑, 블록핏, 말씀 타자 순위를 모두 초기화할까요?")) {
+                            syncPublicData({
+                              gameRanking: [],
+                              doveRanking: [],
+                              babelRanking: [],
+                              blockRanking: [],
+                              typingRanking: []
+                            });
+                          }
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-xs font-extrabold hover:bg-rose-200"
+                      >
+                        전체 리셋
+                      </button>
+                    </div>
+                    {[
+                      { label: '👑 면류관 만들기', field: 'gameRanking' },
+                      { label: '🕊️ 성령의 비둘기', field: 'doveRanking' },
+                      { label: '🗼 바벨탑 쌓기', field: 'babelRanking' },
+                      { label: '🧩 블록핏', field: 'blockRanking' },
+                      { label: '⌨️ 말씀 타자', field: 'typingRanking' }
+                    ].map((game) => (
+                      <div key={game.field} className="flex items-center justify-between py-1">
+                        <span className="text-xs font-bold text-slate-700">{game.label}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.confirm(`${game.label} 순위를 초기화할까요?`)) {
+                              syncPublicData({ [game.field]: [] });
+                            }
+                          }}
+                          className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200"
+                        >
+                          순위 리셋
+                        </button>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
