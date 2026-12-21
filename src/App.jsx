@@ -2344,7 +2344,7 @@ function BlockFitGame({ rankings, onSaveScore }) {
 function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
   // 들어올 때 보여주는 오늘의 말씀 한 절을 그대로 사용한다. 날짜가 바뀌면 구절도 자동으로 바뀐다.
   const reference = dailyVerse?.ref || DAILY_VERSES[0].ref;
-  const fullTargetText = (dailyVerse?.verse || DAILY_VERSES[0].verse).trim();
+  const fullTargetText = (dailyVerse?.verse || DAILY_VERSES[0].verse).trim().normalize('NFC');
 
   const [isStarted, setIsStarted] = useState(false);
   const [inputVal, setInputVal] = useState('');
@@ -2397,17 +2397,19 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
   };
 
   // 오타는 지금 입력된 글자와 본문을 비교해 센다. 한글 조합 중인 마지막 글자는 아직 오타로 세지 않는다.
+  const normalizedInput = inputVal.normalize('NFC');
   const liveMistakeCount = (() => {
-    const checkLen = isComposing ? Math.max(0, inputVal.length - 1) : inputVal.length;
+    const checkLen = isComposing ? Math.max(0, normalizedInput.length - 1) : normalizedInput.length;
     let count = 0;
     for (let i = 0; i < Math.min(checkLen, fullTargetText.length); i++) {
-      if (inputVal[i] !== fullTargetText[i]) count++;
+      if (normalizedInput[i] !== fullTargetText[i]) count++;
     }
     return count;
   })();
   const mistakeCount = finished ? finalMistakeCount : liveMistakeCount;
 
-  const finishTyping = (typedText) => {
+  const finishTyping = (rawTypedText) => {
+    const typedText = rawTypedText.normalize('NFC');
     stopTimer();
     const totalMs = Math.max(500, Date.now() - startAtRef.current);
     const secs = Math.round((totalMs / 1000) * 10) / 10;
@@ -2442,10 +2444,11 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
     // 본문 길이에 닿고 마지막 글자까지 쳤을 때만 자동 완료한다.
     // 중간에 글자가 더 들어가 길이가 먼저 차도, 끝까지 쓰기 전에는 끝나지 않는다.
     const composing = isComposingRef.current || e.nativeEvent?.isComposing;
+    const normalizedNext = next.normalize('NFC');
     if (
       !composing &&
-      next.length >= fullTargetText.length &&
-      next[next.length - 1] === fullTargetText[fullTargetText.length - 1]
+      normalizedNext.length >= fullTargetText.length &&
+      normalizedNext[normalizedNext.length - 1] === fullTargetText[fullTargetText.length - 1]
     ) {
       finishTyping(next);
     }
@@ -2467,9 +2470,9 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
   const renderTargetChars = () => {
     return fullTargetText.split('').map((ch, idx) => {
       let colorClass = 'text-slate-400';
-      if (idx < inputVal.length) {
+      if (idx < normalizedInput.length) {
         colorClass =
-          inputVal[idx] === ch
+          normalizedInput[idx] === ch
             ? 'text-emerald-700 font-bold'
             : 'text-rose-600 bg-rose-100/90 rounded px-[1px]';
       }
@@ -2492,7 +2495,7 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
           <div className="text-xl font-extrabold tabular-nums">
             {(finished ? finalSeconds : elapsedMs / 1000).toFixed(1)}초
             <span className="text-xs font-semibold text-amber-300 ml-2">
-              {Math.min(inputVal.length, fullTargetText.length)} / {fullTargetText.length}자
+              {Math.min(normalizedInput.length, fullTargetText.length)} / {fullTargetText.length}자
             </span>
           </div>
         </div>
@@ -2532,10 +2535,11 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
                 isComposingRef.current = false;
                 setIsComposing(false);
                 const next = e.currentTarget.value;
+                const normalizedNext = next.normalize('NFC');
                 if (
                   !finished &&
-                  next.length >= fullTargetText.length &&
-                  next[next.length - 1] === fullTargetText[fullTargetText.length - 1]
+                  normalizedNext.length >= fullTargetText.length &&
+                  normalizedNext[normalizedNext.length - 1] === fullTargetText[fullTargetText.length - 1]
                 ) {
                   finishTyping(next);
                 }
