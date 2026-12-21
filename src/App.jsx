@@ -1174,7 +1174,14 @@ function DoveFlightGame({ rankings, onSaveScore }) {
     resetStandby();
     let animId;
 
-    const loop = () => {
+    let lastTimestamp = null;
+    const loop = (timestamp) => {
+      // 화면 주사율(60Hz/120Hz)과 상관없이 같은 속도로 움직이게 시간 보정
+      const dt =
+        lastTimestamp === null
+          ? 1
+          : Math.max(0.25, Math.min(2, (timestamp - lastTimestamp) / 16.667));
+      lastTimestamp = timestamp;
       const st = stRef.current;
       const canvas = canvasRef.current;
       if (!canvas) return;
@@ -1186,18 +1193,18 @@ function DoveFlightGame({ rankings, onSaveScore }) {
         const lv = Math.min(5, Math.floor(meterNow / 140) + 1);
         setSpeedLv((prev) => (prev !== lv ? lv : prev));
 
-        st.distance += speed * 0.14;
+        st.distance += speed * 0.14 * dt;
         setDist(Math.floor(st.distance));
 
         if (st.holding) {
-          st.birdVy -= 0.36;
+          st.birdVy -= 0.36 * dt;
         } else {
-          st.birdVy += 0.28;
+          st.birdVy += 0.28 * dt;
         }
         st.birdVy = Math.max(-4.5, Math.min(4.8, st.birdVy));
-        st.birdY += st.birdVy;
+        st.birdY += st.birdVy * dt;
 
-        st.segments.forEach((s) => { s.x -= speed; });
+        st.segments.forEach((s) => { s.x -= speed * dt; });
         if (st.segments.length > 0 && st.segments[0].x + st.segments[0].w < -20) {
           st.segments.shift();
         }
@@ -1233,7 +1240,7 @@ function DoveFlightGame({ rankings, onSaveScore }) {
         const birdR = 12;
 
         st.starItems.forEach((star) => {
-          star.x -= speed;
+          star.x -= speed * dt;
           if (!star.collected && Math.hypot(star.x - birdX, star.y - st.birdY) < 23) {
             star.collected = true;
             st.starScore += 20;
@@ -1591,14 +1598,21 @@ function BabelTowerGame({ rankings, onSaveScore }) {
     resetStandby();
     let animId;
 
-    const loop = () => {
+    let lastTimestamp = null;
+    const loop = (timestamp) => {
+      // 화면 주사율(60Hz/120Hz)과 상관없이 같은 속도로 움직이게 시간 보정
+      const dt =
+        lastTimestamp === null
+          ? 1
+          : Math.max(0.25, Math.min(2, (timestamp - lastTimestamp) / 16.667));
+      lastTimestamp = timestamp;
       const st = stRef.current;
       const canvas = canvasRef.current;
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
 
       if (st.started && !st.over && st.cur) {
-        st.cur.x += st.cur.dir * st.cur.speed;
+        st.cur.x += st.cur.dir * st.cur.speed * dt;
         if (st.cur.x <= 0) {
           st.cur.x = 0;
           st.cur.dir = 1;
@@ -1609,14 +1623,14 @@ function BabelTowerGame({ rankings, onSaveScore }) {
       }
 
       const targetCam = Math.max(0, (st.stack.length - 6) * BLOCK_H);
-      st.camY += (targetCam - st.camY) * 0.14;
+      st.camY += (targetCam - st.camY) * (1 - Math.pow(1 - 0.14, dt));
 
       st.debris.forEach((d) => {
-        d.vy += 0.48;
-        d.y += d.vy;
+        d.vy += 0.48 * dt;
+        d.y += d.vy * dt;
       });
       st.debris = st.debris.filter((d) => d.y - st.camY < HEIGHT + 60);
-      if (st.flashTimer > 0) st.flashTimer -= 1;
+      if (st.flashTimer > 0) st.flashTimer -= dt;
 
       ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
