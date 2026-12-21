@@ -705,8 +705,17 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
   const HEIGHT = 400;
   const DANGER_Y = 82;
 
+  // 떨어지는 조각은 작은 단계가 더 자주 나온다 (겨자씨 40% · 새싹 30% · 물고기 20% · 비둘기 10%)
+  const pickDropLevel = () => {
+    const roll = Math.random();
+    if (roll < 0.4) return 0;
+    if (roll < 0.7) return 1;
+    if (roll < 0.9) return 2;
+    return 3;
+  };
+
   const resetGame = () => {
-    const startLv = Math.floor(Math.random() * 3);
+    const startLv = pickDropLevel();
     gameState.current = {
       balls: [],
       score: 0,
@@ -752,7 +761,14 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
       ctx.restore();
     };
 
-    const updatePhysics = () => {
+    let lastTimestamp = null;
+    const updatePhysics = (timestamp) => {
+      // 화면 주사율(60Hz/120Hz)과 상관없이 같은 속도로 움직이게 시간 보정
+      const dt =
+        lastTimestamp === null
+          ? 1
+          : Math.max(0.25, Math.min(2, (timestamp - lastTimestamp) / 16.667));
+      lastTimestamp = timestamp;
       const state = gameState.current;
       const canvas = canvasRef.current;
       if (!canvas) return;
@@ -764,11 +780,11 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
         const friction = 0.94;
 
         for (let b of state.balls) {
-          b.age = (b.age || 0) + 1;
-          b.vy += gravity;
-          b.vx *= friction;
-          b.x += b.vx;
-          b.y += b.vy;
+          b.age = (b.age || 0) + dt;
+          b.vy += gravity * dt;
+          b.vx *= Math.pow(friction, dt);
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
 
           if (b.x - b.r < 0) { b.x = b.r; b.vx = -b.vx * damping; }
           if (b.x + b.r > WIDTH) { b.x = WIDTH - b.r; b.vx = -b.vx * damping; }
@@ -810,8 +826,8 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
                       vx: 0,
                       vy: -1.0,
                       r: spec.radius,
-                      age: 40,
-                      dangerFrames: Math.max(b1.dangerFrames || 0, b2.dangerFrames || 0)
+                      age: 0,
+                      dangerFrames: 0
                     });
                     state.score += spec.score;
                     setScore(state.score);
@@ -856,15 +872,15 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
         }
 
         for (let b of state.balls) {
-          if (b.age > 42 && b.y - b.r <= DANGER_Y) {
-            b.dangerFrames = (b.dangerFrames || 0) + 1;
-            if (b.dangerFrames >= 24) {
+          if (b.age > 90 && b.y - b.r <= DANGER_Y) {
+            b.dangerFrames = (b.dangerFrames || 0) + dt;
+            if (b.dangerFrames >= 120) {
               state.gameOver = true;
               setGameOver(true);
               break;
             }
           } else {
-            b.dangerFrames = Math.max(0, (b.dangerFrames || 0) - 0.5);
+            b.dangerFrames = Math.max(0, (b.dangerFrames || 0) - 0.5 * dt);
           }
         }
       }
@@ -945,7 +961,7 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
     });
 
     state.canDrop = false;
-    const upcoming = Math.floor(Math.random() * 4);
+    const upcoming = pickDropLevel();
     state.nextLevel = upcoming;
     setNextLevel(upcoming);
 
@@ -970,7 +986,7 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
         </div>
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5 bg-white/10 px-2.5 py-1.5 rounded-xl">
-            <span className="text-[10px] text-slate-300">다음:</span>
+            <span className="text-[10px] text-slate-300">지금:</span>
             <span className="text-base">{MERGE_LEVELS[nextLevel].emoji}</span>
           </div>
           {!gameOver && score > 0 && (
