@@ -1814,30 +1814,47 @@ function BabelTowerGame({ rankings, onSaveScore }) {
 // ==========================================
 // 9-D. 게임 4: 🧩 블록 핏 (8×8 배치형 블록 퍼즐 + 5칸줄 + 2초콤보 + 화려한 삭제연출)
 // ==========================================
-const BLOCK_SHAPES = [
+// 기본 모양 10종. 회전·뒤집기 변형을 자동으로 만들어 총 27종이 된다.
+// weight는 모양 가족 전체의 등장 비중이고, 변형끼리 나눠 가진다.
+const BLOCK_BASE_SHAPES = [
   { cells: [[0, 0]], color: '#f59e0b', weight: 4 },
-  { cells: [[0, 0], [0, 1]], color: '#10b981', weight: 5 },
-  { cells: [[0, 0], [1, 0]], color: '#10b981', weight: 5 },
-  { cells: [[0, 0], [0, 1], [0, 2]], color: '#06b6d4', weight: 5 },
-  { cells: [[0, 0], [1, 0], [2, 0]], color: '#06b6d4', weight: 5 },
-  { cells: [[0, 0], [0, 1], [0, 2], [0, 3]], color: '#3b82f6', weight: 4 },
-  { cells: [[0, 0], [1, 0], [2, 0], [3, 0]], color: '#3b82f6', weight: 4 },
-  { cells: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]], color: '#ef4444', weight: 2 },
-  { cells: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]], color: '#ef4444', weight: 2 },
+  { cells: [[0, 0], [0, 1]], color: '#10b981', weight: 10 },
+  { cells: [[0, 0], [0, 1], [0, 2]], color: '#06b6d4', weight: 10 },
+  { cells: [[0, 0], [0, 1], [0, 2], [0, 3]], color: '#3b82f6', weight: 8 },
+  { cells: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]], color: '#ef4444', weight: 4 },
   { cells: [[0, 0], [0, 1], [1, 0], [1, 1]], color: '#8b5cf6', weight: 5 },
-  { cells: [[0, 0], [1, 0], [1, 1]], color: '#ec4899', weight: 4 },
-  { cells: [[0, 1], [1, 0], [1, 1]], color: '#ec4899', weight: 4 },
-  { cells: [[0, 0], [0, 1], [1, 0]], color: '#ec4899', weight: 4 },
-  { cells: [[0, 0], [0, 1], [1, 1]], color: '#ec4899', weight: 4 },
-  { cells: [[0, 0], [1, 0], [2, 0], [2, 1]], color: '#f97316', weight: 3 },
-  { cells: [[0, 0], [0, 1], [0, 2], [1, 0]], color: '#f97316', weight: 3 },
+  { cells: [[0, 0], [1, 0], [1, 1]], color: '#ec4899', weight: 16 },
+  { cells: [[0, 0], [1, 0], [2, 0], [2, 1]], color: '#f97316', weight: 6 },
   { cells: [[0, 0], [0, 1], [0, 2], [1, 1]], color: '#14b8a6', weight: 3 },
   { cells: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]], color: '#e11d48', weight: 2 }
 ];
 
-const BLOCK_WEIGHTED_POOL = BLOCK_SHAPES.flatMap((shape) =>
-  Array.from({ length: shape.weight || 1 }, () => shape)
-);
+const normalizeBlockCells = (cells) => {
+  const minR = Math.min(...cells.map((c) => c[0]));
+  const minC = Math.min(...cells.map((c) => c[1]));
+  return cells
+    .map(([r, c]) => [r - minR, c - minC])
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+};
+
+const BLOCK_SHAPES = BLOCK_BASE_SHAPES.flatMap((spec) => {
+  const variants = new Map();
+  let cells = spec.cells;
+  for (let flip = 0; flip < 2; flip++) {
+    for (let rot = 0; rot < 4; rot++) {
+      const normalized = normalizeBlockCells(cells);
+      variants.set(JSON.stringify(normalized), normalized);
+      cells = cells.map(([r, c]) => [c, -r]);
+    }
+    cells = spec.cells.map(([r, c]) => [r, -c]);
+  }
+  const variantList = Array.from(variants.values());
+  return variantList.map((variantCells) => ({
+    cells: variantCells,
+    color: spec.color,
+    weight: spec.weight / variantList.length
+  }));
+});
 
 const createEmptyBlockGrid = () => Array.from({ length: 8 }, () => Array(8).fill(null));
 
@@ -1850,8 +1867,15 @@ const createBlockPiece = (spec, idx) => ({
   used: false
 });
 
-const pickRandomBlockSpec = () =>
-  BLOCK_WEIGHTED_POOL[Math.floor(Math.random() * BLOCK_WEIGHTED_POOL.length)];
+const pickRandomBlockSpec = () => {
+  const totalWeight = BLOCK_SHAPES.reduce((sum, shape) => sum + shape.weight, 0);
+  let roll = Math.random() * totalWeight;
+  for (const shape of BLOCK_SHAPES) {
+    roll -= shape.weight;
+    if (roll <= 0) return shape;
+  }
+  return BLOCK_SHAPES[BLOCK_SHAPES.length - 1];
+};
 
 const canPlaceBlockAnywhere = (grid, piece) => {
   for (let r = 0; r < 8; r++) {
