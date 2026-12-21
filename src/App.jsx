@@ -2387,14 +2387,13 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
     countedErrorIdxRef.current = new Set();
   };
 
-  const handleStart = () => {
-    resetGame();
+  // 시작 버튼 없이, 첫 글자를 치는 순간부터 시간이 간다.
+  const startTimerOnFirstInput = () => {
     setIsStarted(true);
     startAtRef.current = Date.now();
     timerRef.current = setInterval(() => {
       setElapsedMs(Date.now() - startAtRef.current);
     }, 50);
-    setTimeout(() => inputRef.current?.focus(), 60);
   };
 
   const finishTyping = (typedText) => {
@@ -2424,7 +2423,10 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
 
   const handleInputChange = (e) => {
     const next = e.target.value;
-    if (!isStarted || finished) return;
+    if (finished) return;
+    if (!isStarted && next.length > 0) {
+      startTimerOnFirstInput();
+    }
 
     if (next.length > prevLenRef.current) {
       const idx = next.length - 1;
@@ -2498,29 +2500,7 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
       </div>
 
       <div className="bg-white/95 rounded-3xl border-2 border-slate-200 p-4 space-y-3 shadow-inner">
-        {!isStarted && !finished && (
-          <div className="py-6 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
-              <Keyboard className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="text-base font-extrabold text-slate-900">오늘의 말씀 한 절 타자!</h3>
-              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                오늘 들어올 때 본 말씀 <b>{reference}</b> 한 절입니다. 매일 새 구절로 바뀝니다.<br />
-                오타가 있어도 멈추지 않고 그냥 끝까지 이어 치세요 (오타당 -35점).
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleStart}
-              className="w-full py-3 rounded-2xl bg-emerald-600 text-white text-sm font-extrabold hover:bg-emerald-700 shadow-md flex items-center justify-center gap-1.5"
-            >
-              <Play className="w-4 h-4 fill-current" /> 타자 시작하기
-            </button>
-          </div>
-        )}
-
-        {isStarted && !finished && (
+        {!finished && (
           <form onSubmit={handleFormSubmit} className="space-y-3">
             <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-[14.5px] leading-[1.85] break-keep font-verse max-h-48 overflow-y-auto">
               {renderTargetChars()}
@@ -2538,7 +2518,7 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
               }}
               value={inputVal}
               onChange={handleInputChange}
-              placeholder="위 말씀 한 절을 끊지 말고 이어 치세요. 오타가 있어도 그냥 계속 치면 됩니다"
+              placeholder="여기에 바로 치기 시작하세요. 첫 글자를 치는 순간부터 시간이 갑니다. 오타가 있어도 그냥 계속 치면 됩니다"
               className="w-full px-3.5 py-3 rounded-xl border border-emerald-400 bg-white text-sm font-bold leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-200"
             />
 
@@ -2584,7 +2564,7 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
 
             <button
               type="button"
-              onClick={handleStart}
+              onClick={resetGame}
               className="w-full py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold"
             >
               다시 도전하기
