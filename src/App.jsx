@@ -2349,7 +2349,8 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
   const [isStarted, setIsStarted] = useState(false);
   const [inputVal, setInputVal] = useState('');
   const [elapsedMs, setElapsedMs] = useState(0);
-  const [mistakeCount, setMistakeCount] = useState(0);
+  const [finalMistakeCount, setFinalMistakeCount] = useState(0);
+  const [isComposing, setIsComposing] = useState(false);
   const [finished, setFinished] = useState(false);
   const [finalScore, setFinalScore] = useState(0);
   const [finalSeconds, setFinalSeconds] = useState(0);
@@ -2359,8 +2360,7 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
   const startAtRef = useRef(0);
   const timerRef = useRef(null);
   const inputRef = useRef(null);
-  const prevLenRef = useRef(0);
-  const countedErrorIdxRef = useRef(new Set());
+  const isComposingRef = useRef(false);
 
   const stopTimer = () => {
     if (timerRef.current) {
@@ -2378,13 +2378,13 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
     setIsStarted(false);
     setInputVal('');
     setElapsedMs(0);
-    setMistakeCount(0);
+    setFinalMistakeCount(0);
+    setIsComposing(false);
     setFinished(false);
     setFinalScore(0);
     setFinalSeconds(0);
     setScoreSaved(false);
-    prevLenRef.current = 0;
-    countedErrorIdxRef.current = new Set();
+    isComposingRef.current = false;
   };
 
   // 시작 버튼 없이, 첫 글자를 치는 순간부터 시간이 간다.
@@ -2396,26 +2396,35 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
     }, 50);
   };
 
+  // 오타는 지금 입력된 글자와 본문을 비교해 센다. 한글 조합 중인 마지막 글자는 아직 오타로 세지 않는다.
+  const liveMistakeCount = (() => {
+    const checkLen = isComposing ? Math.max(0, inputVal.length - 1) : inputVal.length;
+    let count = 0;
+    for (let i = 0; i < Math.min(checkLen, fullTargetText.length); i++) {
+      if (inputVal[i] !== fullTargetText[i]) count++;
+    }
+    return count;
+  })();
+  const mistakeCount = finished ? finalMistakeCount : liveMistakeCount;
+
   const finishTyping = (typedText) => {
     stopTimer();
     const totalMs = Math.max(500, Date.now() - startAtRef.current);
     const secs = Math.round((totalMs / 1000) * 10) / 10;
 
-    let extraErrors = 0;
+    // 최종 오타는 완성된 입력문과 본문을 자리별로 비교한 값만 쓴다.
+    let totalMistakes = 0;
     const compareLen = Math.max(fullTargetText.length, typedText.length);
     for (let i = 0; i < compareLen; i++) {
-      if (typedText[i] !== fullTargetText[i] && !countedErrorIdxRef.current.has(i)) {
-        extraErrors++;
-      }
+      if (typedText[i] !== fullTargetText[i]) totalMistakes++;
     }
-    const totalMistakes = mistakeCount + extraErrors;
 
     const baseScore = fullTargetText.length * 25;
     const timePenalty = Math.round(secs * 12);
     const mistakePenalty = totalMistakes * 35;
     const computedScore = Math.max(50, baseScore - timePenalty - mistakePenalty);
 
-    setMistakeCount(totalMistakes);
+    setFinalMistakeCount(totalMistakes);
     setFinalSeconds(secs);
     setFinalScore(computedScore);
     setFinished(true);
@@ -2428,19 +2437,16 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
       startTimerOnFirstInput();
     }
 
-    if (next.length > prevLenRef.current) {
-      const idx = next.length - 1;
-      if (idx < fullTargetText.length && next[idx] !== fullTargetText[idx]) {
-        if (!countedErrorIdxRef.current.has(idx)) {
-          countedErrorIdxRef.current.add(idx);
-          setMistakeCount((c) => c + 1);
-        }
-      }
-    }
-    prevLenRef.current = next.length;
     setInputVal(next);
 
-    if (next.length >= fullTargetText.length) {
+    // 본문 길이에 닿고 마지막 글자까지 쳤을 때만 자동 완료한다.
+    // 중간에 글자가 더 들어가 길이가 먼저 차도, 끝까지 쓰기 전에는 끝나지 않는다.
+    const composing = isComposingRef.current || e.nativeEvent?.isComposing;
+    if (
+      !composing &&
+      next.length >= fullTargetText.length &&
+      next[next.length - 1] === fullTargetText[fullTargetText.length - 1]
+    ) {
       finishTyping(next);
     }
   };
@@ -2518,6 +2524,22 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
               }}
               value={inputVal}
               onChange={handleInputChange}
+              onCompositionStart={() => {
+                isComposingRef.current = true;
+                setIsComposing(true);
+              }}
+              onCompositionEnd={(e) => {
+                isComposingRef.current = false;
+                setIsComposing(false);
+                const next = e.currentTarget.value;
+                if (
+                  !finished &&
+                  next.length >= fullTargetText.length &&
+                  next[next.length - 1] === fullTargetText[fullTargetText.length - 1]
+                ) {
+                  finishTyping(next);
+                }
+              }}
               placeholder="여기에 바로 치기 시작하세요. 첫 글자를 치는 순간부터 시간이 갑니다. 오타가 있어도 그냥 계속 치면 됩니다"
               className="w-full px-3.5 py-3 rounded-xl border border-emerald-400 bg-white text-sm font-bold leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-200"
             />
