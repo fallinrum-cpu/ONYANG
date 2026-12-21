@@ -1811,20 +1811,92 @@ const BLOCK_WEIGHTED_POOL = BLOCK_SHAPES.flatMap((shape) =>
 
 const createEmptyBlockGrid = () => Array.from({ length: 8 }, () => Array(8).fill(null));
 
-const createRandomTray = () =>
-  Array.from({ length: 3 }, (_, idx) => {
-    const spec = BLOCK_WEIGHTED_POOL[Math.floor(Math.random() * BLOCK_WEIGHTED_POOL.length)];
-    const rows = Math.max(...spec.cells.map((c) => c[0])) + 1;
-    const cols = Math.max(...spec.cells.map((c) => c[1])) + 1;
-    return {
-      uid: `${Date.now()}_${idx}_${Math.random()}`,
-      cells: spec.cells,
-      color: spec.color,
-      rows,
-      cols,
-      used: false
-    };
-  });
+const createBlockPiece = (spec, idx) => ({
+  uid: `${Date.now()}_${idx}_${Math.random()}`,
+  cells: spec.cells,
+  color: spec.color,
+  rows: Math.max(...spec.cells.map((c) => c[0])) + 1,
+  cols: Math.max(...spec.cells.map((c) => c[1])) + 1,
+  used: false
+});
+
+const pickRandomBlockSpec = () =>
+  BLOCK_WEIGHTED_POOL[Math.floor(Math.random() * BLOCK_WEIGHTED_POOL.length)];
+
+const canPlaceBlockAnywhere = (grid, piece) => {
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (canPlaceBlockAt(grid, piece, r, c)) return true;
+    }
+  }
+  return false;
+};
+
+// 이 조각을 놓아서 한 줄이라도 완성할 수 있는지
+const canClearLineWithBlock = (grid, piece) => {
+  for (let r0 = 0; r0 < 8; r0++) {
+    for (let c0 = 0; c0 < 8; c0++) {
+      if (!canPlaceBlockAt(grid, piece, r0, c0)) continue;
+      const placed = grid.map((row) => [...row]);
+      for (const [dr, dc] of piece.cells) placed[r0 + dr][c0 + dc] = piece.color;
+      for (let r = 0; r < 8; r++) {
+        if (placed[r].every((cell) => cell !== null)) return true;
+      }
+      for (let c = 0; c < 8; c++) {
+        if (placed.every((row) => row[c] !== null)) return true;
+      }
+    }
+  }
+  return false;
+};
+
+// 완전 랜덤이 아니라 보드를 보고 뽑는다.
+// - 새 3개 중 최소 2개는 지금 보드에 놓을 수 있게 보장 (운으로 즉사 방지)
+// - 가끔(35%) 줄을 완성할 수 있는 조각을 하나 섞어줌
+// - 그래도 잘못 놓으면 보드가 차서 결국 게임오버가 된다
+const createRandomTray = (grid) => {
+  const rollTray = () =>
+    Array.from({ length: 3 }, (_, idx) => createBlockPiece(pickRandomBlockSpec(), idx));
+
+  if (!grid) return rollTray();
+
+  let tray = rollTray();
+  const placeableCount = (t) => t.filter((piece) => canPlaceBlockAnywhere(grid, piece)).length;
+
+  for (let attempt = 0; attempt < 24 && placeableCount(tray) < 2; attempt++) {
+    tray = rollTray();
+  }
+
+  if (placeableCount(tray) < 2) {
+    const fittingSpecs = BLOCK_SHAPES.filter((spec) =>
+      canPlaceBlockAnywhere(grid, createBlockPiece(spec, 0))
+    );
+    if (fittingSpecs.length > 0) {
+      tray = tray.map((piece, idx) => {
+        if (placeableCount(tray) >= 2 || canPlaceBlockAnywhere(grid, piece)) return piece;
+        const spec = fittingSpecs[Math.floor(Math.random() * fittingSpecs.length)];
+        const replaced = createBlockPiece(spec, idx);
+        tray = tray.map((p2, i2) => (i2 === idx ? replaced : p2));
+        return replaced;
+      });
+    }
+  }
+
+  if (Math.random() < 0.35 && !tray.some((piece) => canClearLineWithBlock(grid, piece))) {
+    const clearingSpecs = BLOCK_SHAPES.filter((spec) =>
+      canClearLineWithBlock(grid, createBlockPiece(spec, 0))
+    );
+    if (clearingSpecs.length > 0) {
+      const spec = clearingSpecs[Math.floor(Math.random() * clearingSpecs.length)];
+      const replaceIdx = tray.findIndex((piece) => !canPlaceBlockAnywhere(grid, piece));
+      tray = tray.map((piece, idx) =>
+        idx === (replaceIdx >= 0 ? replaceIdx : 2) ? createBlockPiece(spec, idx) : piece
+      );
+    }
+  }
+
+  return tray;
+};
 
 const canPlaceBlockAt = (grid, piece, r0, c0) => {
   for (const [dr, dc] of piece.cells) {
@@ -1854,7 +1926,7 @@ const SPEED_COMBO_WINDOW_MS = 2000;
 function BlockFitGame({ rankings, onSaveScore }) {
   const boardRef = useRef(null);
   const gridRef = useRef(createEmptyBlockGrid());
-  const trayRef = useRef(createRandomTray());
+  const trayRef = useRef(createRandomTray(createEmptyBlockGrid()));
   const scoreRef = useRef(0);
   const comboRef = useRef(0);
   const lastPlaceAtRef = useRef(0);
@@ -1880,7 +1952,7 @@ function BlockFitGame({ rankings, onSaveScore }) {
   const resetGame = () => {
     if (clearTimerRef.current) clearTimeout(clearTimerRef.current);
     const nextGrid = createEmptyBlockGrid();
-    const nextTray = createRandomTray();
+    const nextTray = createRandomTray(nextGrid);
     gridRef.current = nextGrid;
     trayRef.current = nextTray;
     scoreRef.current = 0;
@@ -2065,7 +2137,7 @@ function BlockFitGame({ rankings, onSaveScore }) {
       idx === cur.pieceIndex ? { ...p, used: true } : p
     );
     if (nextTray.every((p) => p.used)) {
-      nextTray = createRandomTray();
+      nextTray = createRandomTray(clearedGrid);
     }
 
     gridRef.current = clearedGrid;
