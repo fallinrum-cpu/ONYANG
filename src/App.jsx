@@ -4165,11 +4165,8 @@ export default function App() {
                     🎮
                   </div>
                   <div>
-                    <div className="text-[11px] font-bold text-amber-200 flex items-center gap-1">
-                      <Gamepad2 className="w-3.5 h-3.5" /> 기록 깨기 미니게임 5종!
-                    </div>
-                    <div className="text-sm font-extrabold">면류관 · 비둘기 · 바벨탑 · 블록핏 · 타자</div>
-                    <div className="text-[11px] text-white/80">명예의 전당 최고 기록에 도전하세요!</div>
+                    <div className="text-sm font-extrabold">오늘은 누가 1등?</div>
+                    <div className="text-[11px] text-white/80">미니게임 5종 · 명예의 전당 도전</div>
                   </div>
                 </div>
                 <span className="text-xs bg-white text-indigo-700 px-3 py-1.5 rounded-full font-extrabold shrink-0">
