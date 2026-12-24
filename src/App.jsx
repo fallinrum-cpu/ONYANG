@@ -825,6 +825,27 @@ const saveMyBest = (gameKey, score) => {
   } catch (_) {}
 };
 
+// 주간 퀴즈 연속 완료 (이 폰 기준, 퀴즈 제목이 바뀌면 새 주차로 본다)
+const getQuizStreak = () => {
+  try {
+    return JSON.parse(localStorage.getItem('onyang_quiz_streak') || '{"streak":0}').streak || 0;
+  } catch (_) { return 0; }
+};
+const recordQuizStreak = (quizTitle) => {
+  try {
+    const prev = JSON.parse(localStorage.getItem('onyang_quiz_streak') || '{}');
+    if (prev.title === quizTitle) return prev.streak || 1;
+    const now = new Date();
+    const sunday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+    const weekKey = sunday.toISOString().slice(0, 10);
+    const lastSunday = new Date(sunday.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const lastWeekKey = lastSunday.toISOString().slice(0, 10);
+    const streak = prev.week === lastWeekKey ? (prev.streak || 0) + 1 : 1;
+    localStorage.setItem('onyang_quiz_streak', JSON.stringify({ title: quizTitle, week: weekKey, streak }));
+    return streak;
+  } catch (_) { return 1; }
+};
+
 function MyRecordLine({ rankings, gameKey, unit }) {
   const myName = getMyName();
   const myBest = getMyBest(gameKey);
@@ -3134,7 +3155,8 @@ export default function App() {
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [selectedPhotoIdx, setSelectedPhotoIdx] = useState(0);
 
-  const [quizStudentName, setQuizStudentName] = useState('');
+  const [quizStudentName, setQuizStudentName] = useState(() => getMyName());
+  const [quizStreak, setQuizStreak] = useState(() => getQuizStreak());
   const [quizAnswers, setQuizAnswers] = useState({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
 
@@ -3952,6 +3974,8 @@ export default function App() {
       return;
     }
     const nameBadge = quizStudentName.trim();
+    saveMyName(nameBadge);
+    setQuizStreak(recordQuizStreak(publicData.quiz.title));
     const updatedCompleters = publicData.quiz.completers.includes(nameBadge)
       ? publicData.quiz.completers
       : [nameBadge, ...publicData.quiz.completers];
@@ -4390,6 +4414,11 @@ export default function App() {
                 <div className="mt-3 pt-2.5 border-t border-white/10 overflow-hidden">
                   <div className="text-[10px] text-slate-400 mb-1.5">
                     🎉 이번 주 퀴즈 완료 친구들 ({publicData.quiz.completers.length}명)
+                    {getMyName() && (
+                      publicData.quiz.completers.includes(getMyName())
+                        ? <span className="text-emerald-300 font-bold"> · 나는 완료!{quizStreak > 1 ? ` 🔥${quizStreak}주 연속` : ''}</span>
+                        : <span className="text-amber-300 font-bold"> · 나는 아직 안 했어요</span>
+                    )}
                   </div>
                   {challengeMarqueeItems.length > 0 ? (
                     <div className="overflow-hidden relative w-full">
@@ -5044,6 +5073,9 @@ export default function App() {
                       🎉 {quizStudentName} 친구, 말씀 복습 완료!
                     </div>
                     <p className="text-xs text-emerald-700">홈 화면 명예의 전당 전광판에 이름이 등록되었습니다.</p>
+                    {quizStreak > 1 && (
+                      <p className="text-xs font-extrabold text-amber-600">🔥 {quizStreak}주 연속 완료 중!</p>
+                    )}
                     <button
                       type="button"
                       onClick={() => setActiveTab('home')}
