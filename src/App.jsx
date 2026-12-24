@@ -884,7 +884,7 @@ function MyRecordLine({ rankings, gameKey, unit }) {
   if (!displayBest) return null;
   return (
     <div className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-amber-50 border border-amber-200">
-      <span className="font-bold text-amber-800">⭐ 내 최고 기록{myName ? ` (${myName})` : ''}</span>
+      <span className="font-bold text-amber-800">내 최고 기록{myName ? ` (${myName})` : ''}</span>
       <span className="font-bold text-amber-700">
         {displayBest.toLocaleString()}{unit}
         {myRankIdx >= 0 ? ` · 현재 ${myRankIdx + 1}위` : ' · TOP 10 밖'}
