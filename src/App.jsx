@@ -1263,7 +1263,7 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
                   <input
                     type="text"
                     required
-                    placeholder="학년 이름 (예: 중2 이주원)"
+                    placeholder="학년 이름"
                     value={playerName}
                     onChange={(e) => setPlayerName(e.target.value)}
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-center font-bold focus:outline-none focus:border-emerald-500"
@@ -1622,7 +1622,7 @@ function DoveFlightGame({ rankings, onSaveScore }) {
                   <input
                     type="text"
                     required
-                    placeholder="학년 이름 (예: 중2 이주원)"
+                    placeholder="학년 이름"
                     value={playerName}
                     onChange={(e) => setPlayerName(e.target.value)}
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-center font-bold"
@@ -1986,7 +1986,7 @@ function BabelTowerGame({ rankings, onSaveScore }) {
                   <input
                     type="text"
                     required
-                    placeholder="학년 이름 (예: 중2 이주원)"
+                    placeholder="학년 이름"
                     value={playerName}
                     onChange={(e) => setPlayerName(e.target.value)}
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-center font-bold"
@@ -2570,7 +2570,7 @@ function BlockFitGame({ rankings, onSaveScore }) {
                   <input
                     type="text"
                     required
-                    placeholder="학년 이름 (예: 중2 이주원)"
+                    placeholder="학년 이름"
                     value={playerName}
                     onChange={(e) => setPlayerName(e.target.value)}
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-center font-bold"
@@ -2946,7 +2946,7 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
                 <input
                   type="text"
                   required
-                  placeholder="학년 이름 (예: 중2 이주원)"
+                  placeholder="학년 이름"
                   value={playerName}
                   onChange={(e) => setPlayerName(e.target.value)}
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-center font-bold"
@@ -5061,7 +5061,7 @@ export default function App() {
                   <input
                     type="text"
                     required
-                    placeholder="예: 중2 이주원"
+                    placeholder="학년 이름"
                     value={quizStudentName}
                     onChange={(e) => setQuizStudentName(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-emerald-500"
@@ -5234,7 +5234,7 @@ export default function App() {
                 <textarea
                   value={prayerText}
                   onChange={(e) => setPrayerText(e.target.value.slice(0, 200))}
-                  placeholder="요즘 마음에 걸리는 일이 있다면 적어 보세요…"
+                  placeholder="기도제목을 적어 보세요. 이름은 보이지 않아요"
                   rows={3}
                   className="w-full border border-slate-200 rounded-xl p-3 text-sm outline-none focus:border-violet-400 resize-none"
                 />
@@ -6389,7 +6389,7 @@ export default function App() {
                   <input
                     type="text"
                     required
-                    placeholder="예: 중2 이주원"
+                    placeholder="학년 이름"
                     value={luckyWinnerInput}
                     onChange={(e) => setLuckyWinnerInput(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 text-sm text-center font-bold bg-white focus:outline-none focus:border-amber-500"
