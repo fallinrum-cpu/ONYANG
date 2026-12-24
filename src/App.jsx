@@ -1956,6 +1956,7 @@ function BabelTowerGame({ rankings, onSaveScore }) {
         {!isStarted && !gameOver && (
           <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 z-10">
             <div className="bg-white/95 rounded-3xl p-5 max-w-[240px] text-center space-y-3 shadow-xl">
+              <div className="text-2xl">🗼</div>
               <div className="text-sm font-bold text-slate-900">바벨탑 쌓기 준비!</div>
               <p className="text-[11px] text-slate-500 leading-relaxed">
                 아래 조작 패드를 터치해 블록을 쌓으세요.<br />
@@ -1975,6 +1976,7 @@ function BabelTowerGame({ rankings, onSaveScore }) {
         {gameOver && (
           <div className="absolute inset-0 bg-slate-900/85 backdrop-blur-xs flex items-center justify-center p-4 z-10">
             <div className="bg-white rounded-3xl p-5 w-full max-w-xs text-center space-y-3 shadow-2xl">
+              <div className="text-2xl">🗼</div>
               <div className="text-2xl">🗼</div>
               <h3 className="text-lg font-bold text-slate-900">바벨탑 완공!</h3>
               <div className="text-3xl font-extrabold text-amber-600">{floor}층</div>
@@ -2559,6 +2561,7 @@ function BlockFitGame({ rankings, onSaveScore }) {
         {gameOver && (
           <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-xs rounded-3xl flex items-center justify-center p-4 z-20">
             <div className="bg-white rounded-3xl p-5 w-full max-w-xs text-center space-y-3 shadow-2xl">
+              <div className="text-2xl">🧩</div>
               <h3 className="text-lg font-bold text-slate-900">더 이상 놓을 곳이 없어요!</h3>
               <div className="text-3xl font-extrabold text-indigo-600">{score.toLocaleString()}점</div>
 
