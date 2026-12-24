@@ -1251,6 +1251,7 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
         {gameOver && (
           <div className="absolute inset-0 bg-slate-900/85 backdrop-blur-xs flex items-center justify-center p-4 z-10">
             <div className="bg-white rounded-3xl p-5 w-full max-w-xs text-center space-y-3 shadow-2xl">
+              <div className="text-2xl">👑</div>
               <h3 className="text-lg font-bold text-slate-900">면류관 만들기 종료!</h3>
               <div className="text-2xl font-extrabold text-emerald-600">{score.toLocaleString()}점</div>
 
@@ -1268,12 +1269,12 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-center font-bold focus:outline-none focus:border-emerald-500"
                   />
                   <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">
-                    면류관 명예의 전당 등록하기
+                    🏆 면류관 명예의 전당 등록하기
                   </button>
                 </form>
               ) : (
                 <p className="text-xs font-bold text-emerald-700 bg-emerald-50 py-2.5 rounded-xl">
-                  {playerName} 친구의 기록이 등록되었습니다!
+                  ✨ {playerName} 친구의 기록이 등록되었습니다!
                 </p>
               )}
 
@@ -1591,6 +1592,7 @@ function DoveFlightGame({ rankings, onSaveScore }) {
         {!isStarted && !gameOver && (
           <div className="absolute inset-0 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4 z-10">
             <div className="bg-white/95 rounded-3xl p-5 max-w-[240px] text-center space-y-3 shadow-xl">
+              <div className="text-2xl">🕊️</div>
               <div className="text-sm font-bold text-slate-900">성령의 비둘기 비행!</div>
               <p className="text-[11px] text-slate-500 leading-relaxed">
                 아래 패드를 <b>누르면 상승</b>, <b>떼면 하강</b>!<br />
@@ -1610,6 +1612,7 @@ function DoveFlightGame({ rankings, onSaveScore }) {
         {gameOver && (
           <div className="absolute inset-0 bg-slate-900/85 backdrop-blur-xs flex items-center justify-center p-4 z-10">
             <div className="bg-white rounded-3xl p-5 w-full max-w-xs text-center space-y-3 shadow-2xl">
+              <div className="text-2xl">🕊️</div>
               <h3 className="text-lg font-bold text-slate-900">비행 종료!</h3>
               <div className="text-3xl font-extrabold text-sky-600">{finalScore.toLocaleString()}점</div>
               <div className="text-[11px] text-slate-500 font-semibold">비행거리 {dist}m + 황금별 {stars}점</div>
@@ -1625,12 +1628,12 @@ function DoveFlightGame({ rankings, onSaveScore }) {
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-center font-bold"
                   />
                   <button type="submit" className="w-full py-2.5 rounded-xl bg-sky-600 text-white text-xs font-bold">
-                    비둘기 비행 명예의 전당 등록
+                    🏆 비둘기 비행 명예의 전당 등록
                   </button>
                 </form>
               ) : scoreSaved ? (
                 <p className="text-xs font-bold text-sky-700 bg-sky-50 py-2 rounded-xl">
-                  {playerName} 친구의 {finalScore.toLocaleString()}점 등록 완료!
+                  ✨ {playerName} 친구의 {finalScore.toLocaleString()}점 등록 완료!
                 </p>
               ) : null}
 
@@ -1661,7 +1664,7 @@ function DoveFlightGame({ rankings, onSaveScore }) {
               : 'bg-sky-600 text-white'
         }`}
       >
-        <span>{isHolding ? '날개짓 상승 중! (떼면 하강)' : '여기를 누르고 있으면 떠오릅니다'}</span>
+        <span>{isHolding ? '🕊️ 날개짓 상승 중! (떼면 하강)' : '👆 여기를 누르고 있으면 떠오릅니다'}</span>
         <span className="text-[11px] font-medium text-white/85">위 하늘 통로가 손가락에 가리지 않아요!</span>
       </button>
 
@@ -1972,6 +1975,7 @@ function BabelTowerGame({ rankings, onSaveScore }) {
         {gameOver && (
           <div className="absolute inset-0 bg-slate-900/85 backdrop-blur-xs flex items-center justify-center p-4 z-10">
             <div className="bg-white rounded-3xl p-5 w-full max-w-xs text-center space-y-3 shadow-2xl">
+              <div className="text-2xl">🗼</div>
               <h3 className="text-lg font-bold text-slate-900">바벨탑 완공!</h3>
               <div className="text-3xl font-extrabold text-amber-600">{floor}층</div>
 
@@ -1986,12 +1990,12 @@ function BabelTowerGame({ rankings, onSaveScore }) {
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-center font-bold"
                   />
                   <button type="submit" className="w-full py-2.5 rounded-xl bg-amber-500 text-white text-xs font-bold">
-                    바벨탑 명예의 전당 등록하기
+                    🏆 바벨탑 명예의 전당 등록하기
                   </button>
                 </form>
               ) : scoreSaved ? (
                 <p className="text-xs font-bold text-emerald-700 bg-emerald-50 py-2 rounded-xl">
-                  {playerName} 친구의 {floor}층 기록 등록 완료!
+                  ✨ {playerName} 친구의 {floor}층 기록 등록 완료!
                 </p>
               ) : (
                 <p className="text-xs text-slate-500">1층 이상 쌓으면 기록을 등록할 수 있어요!</p>
@@ -2569,12 +2573,12 @@ function BlockFitGame({ rankings, onSaveScore }) {
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-center font-bold"
                   />
                   <button type="submit" className="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">
-                    블록 핏 명예의 전당 등록하기
+                    🏆 블록 핏 명예의 전당 등록하기
                   </button>
                 </form>
               ) : scoreSaved ? (
                 <p className="text-xs font-bold text-emerald-700 bg-emerald-50 py-2 rounded-xl">
-                  {playerName} 친구의 {score.toLocaleString()}점 등록 완료!
+                  ✨ {playerName} 친구의 {score.toLocaleString()}점 등록 완료!
                 </p>
               ) : null}
 
@@ -2945,12 +2949,12 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-center font-bold"
                 />
                 <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">
-                  말씀 타자 명예의 전당 등록하기
+                  🏆 말씀 타자 명예의 전당 등록하기
                 </button>
               </form>
             ) : (
               <p className="text-xs font-bold text-emerald-700 bg-emerald-50 py-2 rounded-xl">
-                {playerName} 친구의 {finalSeconds.toFixed(1)}초 기록 등록 완료!
+                ✨ {playerName} 친구의 {finalSeconds.toFixed(1)}초 기록 등록 완료!
               </p>
             )}
 
@@ -3029,7 +3033,7 @@ function MiniGameCenter({
           <ChevronLeft className="w-4 h-4" />
         </button>
         <span className="text-xs font-bold text-indigo-700 bg-white/90 px-3 py-1 rounded-full">
-          청소년부 미니게임존 
+          청소년부 미니게임존 🎮
         </span>
       </div>
 
@@ -3042,7 +3046,7 @@ function MiniGameCenter({
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          면류관
+          <span>👑</span> 면류관
         </button>
         <button
           onClick={() => setSelectedGame('dove')}
@@ -3052,7 +3056,7 @@ function MiniGameCenter({
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          비둘기
+          <span>🕊️</span> 비둘기
         </button>
         <button
           onClick={() => setSelectedGame('babel')}
@@ -3062,7 +3066,7 @@ function MiniGameCenter({
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          바벨탑
+          <span>🗼</span> 바벨탑
         </button>
         <button
           onClick={() => setSelectedGame('block')}
@@ -3072,7 +3076,7 @@ function MiniGameCenter({
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          블록핏
+          <span>🧩</span> 블록핏
         </button>
         <button
           onClick={() => setSelectedGame('typing')}
@@ -4594,6 +4598,7 @@ export default function App() {
               >
                 <div className="flex items-center gap-3">
                   <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-2xl shrink-0">
+                    🎮
                   </div>
                   <div>
                     <div className="text-sm font-bold">오늘은 누가 1등?</div>
@@ -6150,10 +6155,10 @@ export default function App() {
                       </button>
                     </div>
                     {[
-                      { label: '면류관 만들기', field: 'gameRanking' },
-                      { label: '성령의 비둘기', field: 'doveRanking' },
-                      { label: '바벨탑 쌓기', field: 'babelRanking' },
-                      { label: '블록핏', field: 'blockRanking' },
+                      { label: '👑 면류관 만들기', field: 'gameRanking' },
+                      { label: '🕊️ 성령의 비둘기', field: 'doveRanking' },
+                      { label: '🗼 바벨탑 쌓기', field: 'babelRanking' },
+                      { label: '🧩 블록핏', field: 'blockRanking' },
                       { label: '⌨️ 말씀 타자', field: 'typingRanking' }
                     ].map((game) => (
                       <div key={game.field} className="flex items-center justify-between py-1">
