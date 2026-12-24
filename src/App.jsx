@@ -4004,7 +4004,6 @@ export default function App() {
       text: text.slice(0, 200),
       createdAt: Date.now(),
       prayCount: 0,
-      isTeacher: Boolean(authRoles.admin)
     };
     syncPublicData({ prayerRequests: [item, ...(publicData.prayerRequests || [])].slice(0, 100) });
     setPrayerText('');
@@ -5147,9 +5146,7 @@ export default function App() {
                   <div key={item.id} className="p-4 rounded-2xl bg-white/95 border border-white/80 shadow-2xs">
                     <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap">
                       {item.text}
-                      {item.isTeacher && (
-                        <span className="ml-2 text-[10px] bg-amber-100 text-amber-800 rounded-md px-1.5 py-0.5 font-bold align-middle">교사</span>
-                      )}
+
                     </p>
                     <div className="flex items-center justify-between mt-3">
                       <span className="text-[10px] text-slate-400">
