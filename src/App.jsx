@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { initializeApp } from 'firebase/app';
 import { getFirestore, doc, onSnapshot, setDoc, getDoc } from 'firebase/firestore';
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'firebase/auth';
 import {
   Music, Calendar, BookOpen, Image as ImageIcon, Heart, Youtube, Instagram,
   ChevronRight, ChevronLeft, X, CheckCircle2, XCircle, Lock,
@@ -31,13 +32,14 @@ const CHURCH_LINKS = {
   homepage: "https://www.oych.org/",
   youtube: "https://www.youtube.com/@oychurch",
   instagram: "https://www.instagram.com/do_bbyyyyyyyyy?exln=N2hwc2FjZ2NsYjI4",
-  adminPin: "0852",    // 교사 · 목사님 전용
   praisePin: "2222",   // 찬양팀 학생 전용
   officerPin: "2468"   // 학생 임원 전용
 };
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+const auth = getAuth(app);
+const ADMIN_EMAIL = 'onyang@onyang.local'; // 교사 공용 계정
 
 const PUBLIC_DOC_REF = doc(db, "onyang_youth", "main_data");
 const PRIVATE_DOC_REF = doc(db, "onyang_youth", "private_admin_data");
@@ -3507,6 +3509,15 @@ export default function App() {
   }, [isLoaded, publicData.luckyEvent]);
 
   useEffect(() => {
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      if (user && user.email === ADMIN_EMAIL) {
+        setAuthRoles({ admin: true, praise: true, officer: true });
+      }
+    });
+    return () => unsubAuth();
+  }, []);
+
+  useEffect(() => {
     if (!authRoles.admin) return;
 
     const unsubscribePrivate = onSnapshot(PRIVATE_DOC_REF, async (snapshot) => {
@@ -3746,30 +3757,34 @@ export default function App() {
     syncPublicData({ typingRanking: updated });
   };
 
-  const handlePinSubmit = (e) => {
+  const handlePinSubmit = async (e) => {
     e.preventDefault();
-    const isMaster = pinInput === CHURCH_LINKS.adminPin;
 
-    if (pinModalRole === 'admin' && isMaster) {
-      setAuthRoles({ admin: true, praise: true, officer: true });
-      setPinModalRole(null);
-      setPinInput('');
-      setPinError(false);
-      setActiveTab('admin');
-    } else if (pinModalRole === 'praise' && (pinInput === CHURCH_LINKS.praisePin || isMaster)) {
+    if (pinModalRole === 'admin') {
+      try {
+        await signInWithEmailAndPassword(auth, ADMIN_EMAIL, pinInput);
+        setAuthRoles({ admin: true, praise: true, officer: true });
+        setPinModalRole(null);
+        setPinInput('');
+        setPinError(false);
+        setActiveTab('admin');
+      } catch (_) {
+        setPinError(true);
+      }
+    } else if (pinModalRole === 'praise' && pinInput === CHURCH_LINKS.praisePin) {
       setAuthRoles((prev) => ({ ...prev, praise: true }));
       setPinModalRole(null);
       setPinInput('');
       setPinError(false);
       setIsEditingPraise(true);
-    } else if (pinModalRole === 'officer' && (pinInput === CHURCH_LINKS.officerPin || isMaster)) {
+    } else if (pinModalRole === 'officer' && (pinInput === CHURCH_LINKS.officerPin)) {
       setAuthRoles((prev) => ({ ...prev, officer: true }));
       setPinModalRole(null);
       setPinInput('');
       setPinError(false);
       setIsEditingOrder(true);
       setIsEditingCalendar(true);
-    } else if (pinModalRole === 'season' && (pinInput === CHURCH_LINKS.officerPin || isMaster)) {
+    } else if (pinModalRole === 'season' && (pinInput === CHURCH_LINKS.officerPin)) {
       setAuthRoles((prev) => ({ ...prev, officer: true }));
       setPinModalRole(null);
       setPinInput('');
@@ -5232,9 +5247,17 @@ export default function App() {
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <span className="text-[11px] font-bold text-emerald-700 bg-white/90 px-2.5 py-1 rounded-full flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> 보안 페이지
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-emerald-700 bg-white/90 px-2.5 py-1 rounded-full flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> 보안 페이지
+                  </span>
+                  <button
+                    onClick={async () => { await signOut(auth); setAuthRoles({ admin: false, praise: false, officer: false }); setActiveTab('home'); }}
+                    className="text-[11px] font-bold text-slate-500 bg-white/90 px-2.5 py-1 rounded-full"
+                  >
+                    로그아웃
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-4 gap-1.5 bg-white/85 backdrop-blur-md p-1 rounded-xl">
@@ -6353,16 +6376,16 @@ export default function App() {
                   {pinModalRole === 'praise' && '찬양팀 학생 전용 인증'}
                   {(pinModalRole === 'officer' || pinModalRole === 'season') && '교역자·임원 전용 인증'}
                 </h3>
-                <p className="text-xs text-slate-500 mt-1">담당 비밀번호 4자리를 입력하세요.</p>
+                <p className="text-xs text-slate-500 mt-1">{pinModalRole === 'admin' ? '교사 공용 계정 비밀번호를 입력하세요. 한 번 로그인하면 이 기기에서는 유지됩니다.' : '담당 비밀번호 4자리를 입력하세요.'}</p>
               </div>
               <input
                 type="password"
-                maxLength={4}
-                inputMode="numeric"
+                maxLength={pinModalRole === 'admin' ? undefined : 4}
+                inputMode={pinModalRole === 'admin' ? 'text' : 'numeric'}
                 autoFocus
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
-                placeholder="••••"
+                placeholder={pinModalRole === 'admin' ? '비밀번호' : '••••'}
                 className="w-full text-center tracking-[0.5em] text-lg font-extrabold py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-emerald-500"
               />
               {pinError && <p className="text-xs text-rose-600 font-semibold">비밀번호가 일치하지 않습니다.</p>}
