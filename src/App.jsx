@@ -801,6 +801,49 @@ function SeasonEffectOverlay({ type }) {
 }
 
 // ==========================================
+// 내 기록: 이름과 게임별 최고 기록을 이 폰에 저장 (로그인 없음)
+// ==========================================
+const getMyName = () => {
+  try { return localStorage.getItem('onyang_my_name') || ''; } catch (_) { return ''; }
+};
+const saveMyName = (name) => {
+  try { localStorage.setItem('onyang_my_name', name); } catch (_) {}
+};
+const getMyBest = (gameKey) => {
+  try {
+    const all = JSON.parse(localStorage.getItem('onyang_my_best') || '{}');
+    return all[gameKey] || 0;
+  } catch (_) { return 0; }
+};
+const saveMyBest = (gameKey, score) => {
+  try {
+    const all = JSON.parse(localStorage.getItem('onyang_my_best') || '{}');
+    if (score > (all[gameKey] || 0)) {
+      all[gameKey] = score;
+      localStorage.setItem('onyang_my_best', JSON.stringify(all));
+    }
+  } catch (_) {}
+};
+
+function MyRecordLine({ rankings, gameKey, unit }) {
+  const myName = getMyName();
+  const myBest = getMyBest(gameKey);
+  if (!myName && !myBest) return null;
+  const myRankIdx = myName ? rankings.findIndex((r) => r.name === myName) : -1;
+  const displayBest = Math.max(myBest, myRankIdx >= 0 ? rankings[myRankIdx].score : 0);
+  if (!displayBest) return null;
+  return (
+    <div className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-amber-50 border border-amber-200">
+      <span className="font-bold text-amber-800">⭐ 내 최고 기록{myName ? ` (${myName})` : ''}</span>
+      <span className="font-extrabold text-amber-700">
+        {displayBest.toLocaleString()}{unit}
+        {myRankIdx >= 0 ? ` · 현재 ${myRankIdx + 1}위` : ' · TOP 10 밖'}
+      </span>
+    </div>
+  );
+}
+
+// ==========================================
 // 9-A. 게임 1: 👑 면류관 만들기
 // ==========================================
 function MergePuzzleGame({ rankings, onSaveScore }) {
@@ -808,7 +851,7 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
   const [score, setScore] = useState(0);
   const [nextLevel, setNextLevel] = useState(0);
   const [gameOver, setGameOver] = useState(false);
-  const [playerName, setPlayerName] = useState('');
+  const [playerName, setPlayerName] = useState(() => getMyName());
   const [scoreSaved, setScoreSaved] = useState(false);
 
   const dropXRef = useRef(160);
@@ -1094,6 +1137,8 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
   const handleRecordSubmit = (e) => {
     e.preventDefault();
     if (!playerName.trim() || score <= 0) return;
+    saveMyName(playerName.trim());
+    saveMyBest('crown', score);
     onSaveScore(playerName.trim(), score);
     setScoreSaved(true);
   };
@@ -1198,6 +1243,7 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
         <div className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
           <Trophy className="w-4 h-4 text-amber-500" /> 면류관 만들기 최고 기록 TOP 5
         </div>
+        <MyRecordLine rankings={rankings} gameKey="crown" unit="점" />
         {rankings.length > 0 ? (
           <div className="space-y-1.5">
             {rankings.slice(0, 5).map((r, idx) => (
@@ -1233,7 +1279,7 @@ function DoveFlightGame({ rankings, onSaveScore }) {
   const [isStarted, setIsStarted] = useState(false);
   const [isHolding, setIsHolding] = useState(false);
   const [gameOver, setGameOver] = useState(false);
-  const [playerName, setPlayerName] = useState('');
+  const [playerName, setPlayerName] = useState(() => getMyName());
   const [scoreSaved, setScoreSaved] = useState(false);
 
   const WIDTH = 320;
@@ -1462,6 +1508,8 @@ function DoveFlightGame({ rankings, onSaveScore }) {
   const handleRecordSubmit = (e) => {
     e.preventDefault();
     if (!playerName.trim() || finalScore <= 0) return;
+    saveMyName(playerName.trim());
+    saveMyBest('dove', finalScore);
     onSaveScore(playerName.trim(), finalScore);
     setScoreSaved(true);
   };
@@ -1574,6 +1622,7 @@ function DoveFlightGame({ rankings, onSaveScore }) {
         <div className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
           <Trophy className="w-4 h-4 text-sky-500" /> 성령의 비둘기 최고 기록 TOP 5
         </div>
+        <MyRecordLine rankings={rankings} gameKey="dove" unit="점" />
         {rankings.length > 0 ? (
           <div className="space-y-1.5">
             {rankings.slice(0, 5).map((r, idx) => (
@@ -1611,7 +1660,7 @@ function BabelTowerGame({ rankings, onSaveScore }) {
   const [speedLv, setSpeedLv] = useState(1);
   const [isStarted, setIsStarted] = useState(false);
   const [gameOver, setGameOver] = useState(false);
-  const [playerName, setPlayerName] = useState('');
+  const [playerName, setPlayerName] = useState(() => getMyName());
   const [scoreSaved, setScoreSaved] = useState(false);
 
   const WIDTH = 320;
@@ -1823,6 +1872,8 @@ function BabelTowerGame({ rankings, onSaveScore }) {
   const handleRecordSubmit = (e) => {
     e.preventDefault();
     if (!playerName.trim() || floor <= 0) return;
+    saveMyName(playerName.trim());
+    saveMyBest('babel', floor);
     onSaveScore(playerName.trim(), floor);
     setScoreSaved(true);
   };
@@ -1926,6 +1977,7 @@ function BabelTowerGame({ rankings, onSaveScore }) {
         <div className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
           <Trophy className="w-4 h-4 text-amber-500" /> 바벨탑 쌓기 최고 기록 TOP 5
         </div>
+        <MyRecordLine rankings={rankings} gameKey="babel" unit="층" />
         {rankings.length > 0 ? (
           <div className="space-y-1.5">
             {rankings.slice(0, 5).map((r, idx) => (
@@ -2134,7 +2186,7 @@ function BlockFitGame({ rankings, onSaveScore }) {
   const [burstCells, setBurstCells] = useState([]);
   const [floatingTag, setFloatingTag] = useState(null);
   const [gameOver, setGameOver] = useState(false);
-  const [playerName, setPlayerName] = useState('');
+  const [playerName, setPlayerName] = useState(() => getMyName());
   const [scoreSaved, setScoreSaved] = useState(false);
 
   const forceClearDrag = () => {
@@ -2367,6 +2419,8 @@ function BlockFitGame({ rankings, onSaveScore }) {
   const handleRecordSubmit = (e) => {
     e.preventDefault();
     if (!playerName.trim() || score <= 0) return;
+    saveMyName(playerName.trim());
+    saveMyBest('block', score);
     onSaveScore(playerName.trim(), score);
     setScoreSaved(true);
   };
@@ -2579,6 +2633,7 @@ function BlockFitGame({ rankings, onSaveScore }) {
         <div className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
           <Trophy className="w-4 h-4 text-indigo-500" /> 블록 핏 최고 기록 TOP 5
         </div>
+        <MyRecordLine rankings={rankings} gameKey="block" unit="점" />
         {rankings.length > 0 ? (
           <div className="space-y-1.5">
             {rankings.slice(0, 5).map((r, idx) => (
@@ -2619,7 +2674,7 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
   const [finished, setFinished] = useState(false);
   const [finalScore, setFinalScore] = useState(0);
   const [finalSeconds, setFinalSeconds] = useState(0);
-  const [playerName, setPlayerName] = useState('');
+  const [playerName, setPlayerName] = useState(() => getMyName());
   const [scoreSaved, setScoreSaved] = useState(false);
 
   const startAtRef = useRef(0);
@@ -2728,6 +2783,8 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
   const handleRecordSubmit = (e) => {
     e.preventDefault();
     if (!playerName.trim() || finalScore <= 0) return;
+    saveMyName(playerName.trim());
+    saveMyBest('typing', finalScore);
     onSaveScore(playerName.trim(), finalScore, finalSeconds);
     setScoreSaved(true);
   };
@@ -2868,6 +2925,7 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
         <div className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
           <Trophy className="w-4 h-4 text-emerald-600" /> 말씀 타자 최고 기록 TOP 5
         </div>
+        <MyRecordLine rankings={rankings} gameKey="typing" unit="점" />
         {rankings.length > 0 ? (
           <div className="space-y-1.5">
             {rankings.slice(0, 5).map((r, idx) => (
