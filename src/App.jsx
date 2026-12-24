@@ -5612,8 +5612,12 @@ export default function App() {
                           ) : (
                             <div className="flex items-center justify-between">
                               <div>
-                                <div className="text-sm font-bold text-slate-800">{stu.name}</div>
-                                <div className="text-[11px] text-slate-500">생일: {stu.birth} · {stu.phone}{stu.school && stu.school !== '-' ? ` · ${stu.school}` : ''}</div>
+                                <div className="text-sm font-bold text-slate-800">{stu.name}
+                                  {stu.school && stu.school !== '-' && (
+                                    <span className="ml-1.5 text-[10px] font-bold text-emerald-700 bg-emerald-100 rounded-full px-1.5 py-0.5 align-middle">{stu.school}</span>
+                                  )}
+                                </div>
+                                <div className="text-[11px] text-slate-500">생일: {stu.birth} · {stu.phone}</div>
                                 {((stu.parentName && stu.parentName !== '-') || (stu.parentPhone && stu.parentPhone !== '-')) && (
                                   <div className="text-[11px] text-slate-500">부모님: {stu.parentName} · {stu.parentPhone}</div>
                                 )}
