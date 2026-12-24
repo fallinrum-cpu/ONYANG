@@ -4486,7 +4486,7 @@ export default function App() {
                 className="cursor-pointer rounded-2xl bg-white/95 border border-slate-200/70 p-4 shadow-2xs hover:shadow-md transition flex items-center justify-between"
               >
                 <div>
-                  <div className="text-sm font-extrabold text-slate-800">🙏 이번 주 기도제목</div>
+                  <div className="text-sm font-extrabold text-slate-800">🙏 함께 기도해요</div>
                   <div className="text-[11px] text-slate-500 mt-0.5">
                     익명으로 나누고, 함께 기도해요{(publicData.prayerRequests || []).length > 0 ? ` · ${(publicData.prayerRequests || []).length}개 올라왔어요` : ''}
                   </div>
@@ -5134,7 +5134,7 @@ export default function App() {
               </button>
               <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-700 to-violet-600 text-white">
                 <div className="text-[11px] text-violet-200 font-semibold">익명으로 나누는</div>
-                <h2 className="text-lg font-extrabold mt-0.5">🙏 이번 주 기도제목</h2>
+                <h2 className="text-lg font-extrabold mt-0.5">🙏 함께 기도해요</h2>
                 <p className="text-[11px] text-violet-100 mt-1">이름은 보이지 않아요. 함께 기도해요 버튼으로 마음을 전해요.</p>
               </div>
 
