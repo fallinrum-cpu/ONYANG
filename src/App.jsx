@@ -6422,8 +6422,8 @@ export default function App() {
                 autoFocus
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
-                placeholder={pinModalRole === 'admin' ? '비밀번호' : '••••'}
-                className="w-full text-center tracking-[0.5em] text-lg font-extrabold py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-emerald-500"
+                placeholder={pinModalRole === 'admin' ? '' : '••••'}
+                className={pinModalRole === 'admin' ? 'w-full px-3.5 text-base py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-emerald-500' : 'w-full text-center tracking-[0.5em] text-lg font-extrabold py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-emerald-500'}
               />
               {pinError && <p className="text-xs text-rose-600 font-semibold">비밀번호가 일치하지 않습니다.</p>}
               <div className="flex gap-2">
