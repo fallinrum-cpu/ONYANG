@@ -372,6 +372,26 @@ const getEasterSunday = (year) => {
   return new Date(year, month - 1, day);
 };
 
+// 날짜 기준 자동 절기 (한국기독교장로회 삼위일체력 기준, 앱 절기 6종에 맞춤)
+const getAutoSeasonKey = (now = new Date()) => {
+  const y = now.getFullYear();
+  const today = new Date(y, now.getMonth(), now.getDate());
+  const easter = getEasterSunday(y);
+  const ashWednesday = new Date(easter.getTime() - 46 * 86400000);
+  const pentecost = new Date(easter.getTime() + 49 * 86400000);
+  const christmas = new Date(y, 11, 25);
+  const adventStart = new Date(christmas.getTime() - (((christmas.getDay() + 6) % 7) + 22) * 86400000);
+  const sep1 = new Date(y, 8, 1);
+  const creationStart = new Date(y, 8, 1 + ((7 - sep1.getDay()) % 7));
+  if (today >= christmas || today < new Date(y, 0, 6)) return 'christmas';
+  if (today >= adventStart) return 'advent';
+  if (today >= creationStart) return 'creation';
+  if (today >= pentecost) return 'creation';
+  if (today >= easter) return 'pentecost';
+  if (today >= ashWednesday) return 'lent';
+  return 'epiphany';
+};
+
 const getSeasonalVerse = (now) => {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const dayMs = 1000 * 60 * 60 * 24;
@@ -3406,6 +3426,7 @@ export default function App() {
           setPublicData((prev) => ({
             ...prev,
             season: raw.season ?? prev.season,
+            seasonOverride: raw.seasonOverride ?? prev.seasonOverride ?? null,
             notice: mergedNotice,
             typingData: mergedTyping,
             praises: raw.praises ?? prev.praises,
@@ -3564,7 +3585,9 @@ export default function App() {
     setShowVerseCard(false);
   };
 
-  const currentSeason = SEASONS[publicData.season] || SEASONS.creation;
+  const autoSeasonKey = getAutoSeasonKey();
+  const currentSeasonKey = publicData.seasonOverride || autoSeasonKey;
+  const currentSeason = SEASONS[currentSeasonKey] || SEASONS.creation;
   const canChangeSeason = authRoles.admin || authRoles.officer;
 
   const handleSeasonClick = () => {
@@ -3573,8 +3596,9 @@ export default function App() {
       return;
     }
     const keys = Object.keys(SEASONS);
-    const nextIdx = (keys.indexOf(publicData.season) + 1) % keys.length;
-    syncPublicData({ season: keys[nextIdx] });
+    const curIdx = keys.indexOf(currentSeasonKey);
+    const nextOverride = curIdx + 1 >= keys.length ? null : keys[curIdx + 1];
+    syncPublicData({ seasonOverride: nextOverride });
   };
 
   const handleSaveNotice = async (e) => {
@@ -3751,8 +3775,9 @@ export default function App() {
       setPinInput('');
       setPinError(false);
       const keys = Object.keys(SEASONS);
-      const nextIdx = (keys.indexOf(publicData.season) + 1) % keys.length;
-      syncPublicData({ season: keys[nextIdx] });
+      const curIdx = keys.indexOf(currentSeasonKey);
+      const nextOverride = curIdx + 1 >= keys.length ? null : keys[curIdx + 1];
+      syncPublicData({ seasonOverride: nextOverride });
     } else {
       setPinError(true);
     }
