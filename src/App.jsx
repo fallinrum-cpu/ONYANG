@@ -3171,9 +3171,9 @@ export default function App() {
   const [selectedClassId, setSelectedClassId] = useState(null);
   const [selectedDate, setSelectedDate] = useState(getLatestSundayStr());
 
-  const [newStudent, setNewStudent] = useState({ name: '', birth: '', phone: '' });
+  const [newStudent, setNewStudent] = useState({ name: '', birth: '', phone: '', school: '', parentName: '', parentPhone: '' });
   const [editingStudentId, setEditingStudentId] = useState(null);
-  const [editStudentForm, setEditStudentForm] = useState({ name: '', birth: '', phone: '' });
+  const [editStudentForm, setEditStudentForm] = useState({ name: '', birth: '', phone: '', school: '', parentName: '', parentPhone: '' });
   const [editingTeacher, setEditingTeacher] = useState(false);
   const [teacherNameInput, setTeacherNameInput] = useState('');
 
@@ -3901,7 +3901,10 @@ export default function App() {
       id: 'stu_' + Date.now(),
       name: newStudent.name.trim(),
       birth: newStudent.birth.trim() || '-',
-      phone: newStudent.phone.trim() || '-'
+      phone: newStudent.phone.trim() || '-',
+      school: newStudent.school.trim() || '-',
+      parentName: newStudent.parentName.trim() || '-',
+      parentPhone: newStudent.parentPhone.trim() || '-'
     };
     syncPrivateData({
       classes: {
@@ -3909,7 +3912,7 @@ export default function App() {
         [selectedClassId]: { ...targetClass, students: [...targetClass.students, added] }
       }
     });
-    setNewStudent({ name: '', birth: '', phone: '' });
+    setNewStudent({ name: '', birth: '', phone: '', school: '', parentName: '', parentPhone: '' });
   };
 
   const startEditingStudent = (stu) => {
@@ -3917,7 +3920,10 @@ export default function App() {
     setEditStudentForm({
       name: stu.name,
       birth: stu.birth === '-' ? '' : stu.birth,
-      phone: stu.phone === '-' ? '' : stu.phone
+      phone: stu.phone === '-' ? '' : stu.phone,
+      school: !stu.school || stu.school === '-' ? '' : stu.school,
+      parentName: !stu.parentName || stu.parentName === '-' ? '' : stu.parentName,
+      parentPhone: !stu.parentPhone || stu.parentPhone === '-' ? '' : stu.parentPhone
     });
   };
 
@@ -3930,7 +3936,10 @@ export default function App() {
             ...s,
             name: editStudentForm.name.trim(),
             birth: editStudentForm.birth.trim() || '-',
-            phone: editStudentForm.phone.trim() || '-'
+            phone: editStudentForm.phone.trim() || '-',
+            school: editStudentForm.school.trim() || '-',
+            parentName: editStudentForm.parentName.trim() || '-',
+            parentPhone: editStudentForm.parentPhone.trim() || '-'
           }
         : s
     );
@@ -5522,6 +5531,17 @@ export default function App() {
                         className="px-2.5 py-2 rounded-xl border border-slate-300 text-xs bg-white"
                       />
                     </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      <input type="text" placeholder="학교" value={newStudent.school}
+                        onChange={(e) => setNewStudent({ ...newStudent, school: e.target.value })}
+                        className="px-2.5 py-2 rounded-xl border border-slate-300 text-xs bg-white" />
+                      <input type="text" placeholder="부모님 성함" value={newStudent.parentName}
+                        onChange={(e) => setNewStudent({ ...newStudent, parentName: e.target.value })}
+                        className="px-2.5 py-2 rounded-xl border border-slate-300 text-xs bg-white" />
+                      <input type="text" placeholder="부모님 연락처" value={newStudent.parentPhone}
+                        onChange={(e) => setNewStudent({ ...newStudent, parentPhone: e.target.value })}
+                        className="px-2.5 py-2 rounded-xl border border-slate-300 text-xs bg-white" />
+                    </div>
                     <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">
                       + 명단에 학생 추가하기
                     </button>
@@ -5558,6 +5578,20 @@ export default function App() {
                                   className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
                                 />
                               </div>
+                              <div className="grid grid-cols-3 gap-1.5">
+                                <input type="text" value={editStudentForm.school}
+                                  onChange={(e) => setEditStudentForm({ ...editStudentForm, school: e.target.value })}
+                                  placeholder="학교"
+                                  className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                                <input type="text" value={editStudentForm.parentName}
+                                  onChange={(e) => setEditStudentForm({ ...editStudentForm, parentName: e.target.value })}
+                                  placeholder="부모님 성함"
+                                  className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                                <input type="text" value={editStudentForm.parentPhone}
+                                  onChange={(e) => setEditStudentForm({ ...editStudentForm, parentPhone: e.target.value })}
+                                  placeholder="부모님 연락처"
+                                  className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+                              </div>
                               <div className="flex justify-end gap-1.5">
                                 <button
                                   type="button"
@@ -5579,7 +5613,10 @@ export default function App() {
                             <div className="flex items-center justify-between">
                               <div>
                                 <div className="text-sm font-bold text-slate-800">{stu.name}</div>
-                                <div className="text-[11px] text-slate-500">생일: {stu.birth} · {stu.phone}</div>
+                                <div className="text-[11px] text-slate-500">생일: {stu.birth} · {stu.phone}{stu.school && stu.school !== '-' ? ` · ${stu.school}` : ''}</div>
+                                {((stu.parentName && stu.parentName !== '-') || (stu.parentPhone && stu.parentPhone !== '-')) && (
+                                  <div className="text-[11px] text-slate-500">부모님: {stu.parentName} · {stu.parentPhone}</div>
+                                )}
                               </div>
                               <div className="flex items-center gap-1">
                                 <button
