@@ -3173,7 +3173,7 @@ export default function App() {
 
   const [newStudent, setNewStudent] = useState({ name: '', birth: '', phone: '', school: '', parentName: '', parentPhone: '' });
   const [editingStudentId, setEditingStudentId] = useState(null);
-  const [editStudentForm, setEditStudentForm] = useState({ name: '', birth: '', phone: '', school: '', parentName: '', parentPhone: '' });
+  const [editStudentForm, setEditStudentForm] = useState({ name: '', birth: '', phone: '', school: '', parentName: '', parentPhone: '', isLongAbsent: false });
   const [editingTeacher, setEditingTeacher] = useState(false);
   const [teacherNameInput, setTeacherNameInput] = useState('');
 
@@ -3923,7 +3923,8 @@ export default function App() {
       phone: stu.phone === '-' ? '' : stu.phone,
       school: !stu.school || stu.school === '-' ? '' : stu.school,
       parentName: !stu.parentName || stu.parentName === '-' ? '' : stu.parentName,
-      parentPhone: !stu.parentPhone || stu.parentPhone === '-' ? '' : stu.parentPhone
+      parentPhone: !stu.parentPhone || stu.parentPhone === '-' ? '' : stu.parentPhone,
+      isLongAbsent: !!stu.isLongAbsent
     });
   };
 
@@ -3939,7 +3940,8 @@ export default function App() {
             phone: editStudentForm.phone.trim() || '-',
             school: editStudentForm.school.trim() || '-',
             parentName: editStudentForm.parentName.trim() || '-',
-            parentPhone: editStudentForm.parentPhone.trim() || '-'
+            parentPhone: editStudentForm.parentPhone.trim() || '-',
+            isLongAbsent: !!editStudentForm.isLongAbsent
           }
         : s
     );
@@ -4153,7 +4155,7 @@ export default function App() {
     let longAbsentCount = 0;
 
     allStudents.forEach((stu) => {
-      const st = dayRec[stu.id]?.status;
+      const st = dayRec[stu.id]?.status || (stu.isLongAbsent ? 'long_absent' : '');
       if (st === 'present') presentOnly++;
       else if (st === 'second') secondOnly++;
       else if (st === 'long_absent') longAbsentCount++;
@@ -5384,12 +5386,15 @@ export default function App() {
 
                   <div className="space-y-2.5">
                     {privateData.classes[selectedClassId].students.map((stu) => {
-                      const rec = privateData.attendanceRecords[selectedDate]?.[stu.id] || { status: '', reason: '' };
+                      const rawRec = privateData.attendanceRecords[selectedDate]?.[stu.id];
+                      const rec = rawRec?.status ? rawRec : { status: stu.isLongAbsent ? 'long_absent' : '', reason: rawRec?.reason || '' };
                       return (
                         <div key={stu.id} className="p-3.5 rounded-2xl bg-white/95 border border-white space-y-2.5 shadow-2xs">
                           <div className="flex flex-col gap-2">
                             <div className="flex items-center justify-between">
-                              <div className="font-bold text-sm text-slate-900">{stu.name}</div>
+                              <div className="font-bold text-sm text-slate-900">{stu.name}
+                                {stu.isLongAbsent && <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-100 rounded-full px-1.5 py-0.5 align-middle">장결</span>}
+                              </div>
                               <div className="flex items-center gap-2 text-[11px] text-slate-500">
                                 <span className="flex items-center gap-1"><Cake className="w-3 h-3 text-rose-400" /> {stu.birth}</span>
                                 {stu.phone !== '-' ? (
@@ -5592,6 +5597,12 @@ export default function App() {
                                   placeholder="부모님 연락처"
                                   className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
                               </div>
+                              <label className="flex items-center gap-2 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-2 cursor-pointer">
+                                <input type="checkbox" checked={!!editStudentForm.isLongAbsent}
+                                  onChange={(e) => setEditStudentForm({ ...editStudentForm, isLongAbsent: e.target.checked })}
+                                  className="w-4 h-4 accent-amber-600" />
+                                장결자로 고정 (매주 장결로 표시, 출석한 주만 출석 체크)
+                              </label>
                               <div className="flex justify-end gap-1.5">
                                 <button
                                   type="button"
@@ -5613,6 +5624,9 @@ export default function App() {
                             <div className="flex items-center justify-between">
                               <div>
                                 <div className="text-sm font-bold text-slate-800">{stu.name}
+                                  {stu.isLongAbsent && (
+                                    <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-100 rounded-full px-1.5 py-0.5 align-middle">장결</span>
+                                  )}
                                   {stu.school && stu.school !== '-' && (
                                     <span className="ml-1.5 text-[10px] font-bold text-emerald-700 bg-emerald-100 rounded-full px-1.5 py-0.5 align-middle">{stu.school}</span>
                                   )}
