@@ -470,6 +470,7 @@ const INITIAL_PUBLIC_DATA = {
     ],
     completers: []
   },
+  prayerRequests: [],
   gameRanking: [],
   doveRanking: [],
   babelRanking: [],
@@ -3157,6 +3158,10 @@ export default function App() {
 
   const [quizStudentName, setQuizStudentName] = useState(() => getMyName());
   const [quizStreak, setQuizStreak] = useState(() => getQuizStreak());
+  const [prayerText, setPrayerText] = useState('');
+  const [prayedIds, setPrayedIds] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('onyang_prayed_ids') || '[]'); } catch (_) { return []; }
+  });
   const [quizAnswers, setQuizAnswers] = useState({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
 
@@ -3408,7 +3413,8 @@ export default function App() {
             blockRanking: raw.blockRanking ?? prev.blockRanking,
             typingRanking: raw.typingRanking ?? prev.typingRanking,
             luckyEvent: mergedLucky,
-            monthlyBirthdays: raw.monthlyBirthdays ?? prev.monthlyBirthdays
+            monthlyBirthdays: raw.monthlyBirthdays ?? prev.monthlyBirthdays,
+            prayerRequests: raw.prayerRequests ?? prev.prayerRequests
           }));
           setNoticeActiveInput(mergedNotice.active !== false);
           setNoticeImportantInput(Boolean(mergedNotice.isImportantPopup));
@@ -3984,6 +3990,36 @@ export default function App() {
     setQuizSubmitted(true);
   };
 
+  const handleAddPrayer = () => {
+    const text = prayerText.trim();
+    if (!text) { alert('기도제목을 입력해 주세요.'); return; }
+    const item = {
+      id: Date.now(),
+      text: text.slice(0, 200),
+      createdAt: Date.now(),
+      prayCount: 0,
+      isTeacher: Boolean(authRoles.admin)
+    };
+    syncPublicData({ prayerRequests: [item, ...(publicData.prayerRequests || [])].slice(0, 100) });
+    setPrayerText('');
+  };
+
+  const handleTogglePray = (id) => {
+    const already = prayedIds.includes(id);
+    const nextIds = already ? prayedIds.filter((x) => x !== id) : [...prayedIds, id];
+    setPrayedIds(nextIds);
+    try { localStorage.setItem('onyang_prayed_ids', JSON.stringify(nextIds)); } catch (_) {}
+    const next = (publicData.prayerRequests || []).map((item) =>
+      item.id === id ? { ...item, prayCount: Math.max(0, (item.prayCount || 0) + (already ? -1 : 1)) } : item
+    );
+    syncPublicData({ prayerRequests: next });
+  };
+
+  const handleDeletePrayer = (id) => {
+    if (!window.confirm('이 기도제목을 삭제할까요?')) return;
+    syncPublicData({ prayerRequests: (publicData.prayerRequests || []).filter((item) => item.id !== id) });
+  };
+
   const handleAddDraftQuestion = () => {
     setDraftQuestions((prev) => [
       ...prev,
@@ -4439,6 +4475,19 @@ export default function App() {
                 </div>
               </div>
 
+              <div
+                onClick={() => setActiveTab('prayer')}
+                className="cursor-pointer rounded-2xl bg-gradient-to-r from-indigo-700 to-violet-600 text-white p-4 shadow-md hover:shadow-lg transition flex items-center justify-between"
+              >
+                <div>
+                  <div className="text-sm font-extrabold">🙏 이번 주 기도제목</div>
+                  <div className="text-[11px] text-violet-200 mt-0.5">
+                    익명으로 나누고, 함께 기도해요{(publicData.prayerRequests || []).length > 0 ? ` · ${(publicData.prayerRequests || []).length}개 올라왔어요` : ''}
+                  </div>
+                </div>
+                <span className="text-xs bg-white text-violet-700 px-3 py-1.5 rounded-full font-extrabold shrink-0">기도하기 →</span>
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => setActiveTab('praise')}
@@ -4462,27 +4511,6 @@ export default function App() {
                   <div className="text-xs text-slate-500 mt-0.5">주차별 예배 및 행사 안내</div>
                 </button>
 
-                <button
-                  onClick={() => setActiveTab('order')}
-                  className="p-4 rounded-2xl bg-amber-50/95 border border-amber-200/80 text-left hover:bg-amber-100/70 transition shadow-2xs group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center mb-3 group-hover:scale-105 transition">
-                    <BookOpen className="w-5 h-5" />
-                  </div>
-                  <div className="font-bold text-slate-800 text-sm">성경봉독 / 기도</div>
-                  <div className="text-xs text-slate-500 mt-0.5">주일 예배 순서 및 본문</div>
-                </button>
-
-                <button
-                  onClick={() => setActiveTab('photo')}
-                  className="p-4 rounded-2xl bg-rose-50/95 border border-rose-200/80 text-left hover:bg-rose-100/70 transition shadow-2xs group"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-rose-500 text-white flex items-center justify-center mb-3 group-hover:scale-105 transition">
-                    <ImageIcon className="w-5 h-5" />
-                  </div>
-                  <div className="font-bold text-slate-800 text-sm">활동 사진첩</div>
-                  <div className="text-xs text-slate-500 mt-0.5">함께한 은혜의 순간들</div>
-                </button>
               </div>
 
               {birthdayBannerData.list.length > 0 && (
@@ -5086,6 +5114,83 @@ export default function App() {
                   </div>
                 )}
               </form>
+            </div>
+          )}
+
+          {activeTab === 'prayer' && (
+            <div className="space-y-3">
+              <button
+                onClick={handleGoBack}
+                aria-label="뒤로 가기"
+                className="w-8 h-8 rounded-full bg-white/90 text-slate-700 flex items-center justify-center shadow-2xs hover:bg-white transition"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-700 to-violet-600 text-white">
+                <div className="text-[11px] text-violet-200 font-semibold">익명으로 나누는</div>
+                <h2 className="text-lg font-extrabold mt-0.5">🙏 이번 주 기도제목</h2>
+                <p className="text-[11px] text-violet-100 mt-1">이름은 보이지 않아요. 함께 기도해요 버튼으로 마음을 전해요.</p>
+              </div>
+
+              {(publicData.prayerRequests || []).length === 0 ? (
+                <div className="p-6 rounded-2xl bg-white/90 border border-white/80 text-center text-sm text-slate-500">
+                  아직 올라온 기도제목이 없어요.<br />첫 기도제목을 남겨 보세요.
+                </div>
+              ) : (
+                (publicData.prayerRequests || []).map((item) => (
+                  <div key={item.id} className="p-4 rounded-2xl bg-white/95 border border-white/80 shadow-2xs">
+                    <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap">
+                      {item.text}
+                      {item.isTeacher && (
+                        <span className="ml-2 text-[10px] bg-amber-100 text-amber-800 rounded-md px-1.5 py-0.5 font-bold align-middle">교사</span>
+                      )}
+                    </p>
+                    <div className="flex items-center justify-between mt-3">
+                      <span className="text-[10px] text-slate-400">
+                        익명 · {new Date(item.createdAt).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {authRoles.admin && (
+                          <button
+                            onClick={() => handleDeletePrayer(item.id)}
+                            className="text-[11px] text-rose-500 font-bold px-2 py-1"
+                          >
+                            삭제
+                          </button>
+                        )}
+                        <button
+                          onClick={() => handleTogglePray(item.id)}
+                          className={`text-xs font-bold rounded-full px-3 py-1.5 border transition ${
+                            prayedIds.includes(item.id)
+                              ? 'bg-violet-600 text-white border-violet-600'
+                              : 'bg-violet-50 text-violet-700 border-violet-200'
+                          }`}
+                        >
+                          🙏 함께 기도해요 {item.prayCount || 0}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+
+              <div className="p-4 rounded-2xl bg-white/95 border border-white/80 shadow-2xs">
+                <label className="block text-xs font-bold text-slate-700 mb-2">내 기도제목 남기기 (익명)</label>
+                <textarea
+                  value={prayerText}
+                  onChange={(e) => setPrayerText(e.target.value.slice(0, 200))}
+                  placeholder="요즘 마음에 걸리는 일이 있다면 적어 보세요…"
+                  rows={3}
+                  className="w-full border border-slate-200 rounded-xl p-3 text-sm outline-none focus:border-violet-400 resize-none"
+                />
+                <button
+                  onClick={handleAddPrayer}
+                  className="w-full mt-2 py-3 rounded-xl bg-violet-700 text-white text-sm font-extrabold hover:bg-violet-800 transition"
+                >
+                  익명으로 올리기
+                </button>
+                <p className="text-[10px] text-slate-400 text-center mt-2">주일 예배 때 몇 개를 골라 함께 기도합니다</p>
+              </div>
             </div>
           )}
 
