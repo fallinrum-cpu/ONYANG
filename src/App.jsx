@@ -57,6 +57,7 @@ const SEASONS = {
     badgeBg: 'bg-emerald-950/30 text-emerald-50 border-emerald-200/40',
     accentText: 'text-emerald-700',
     accentBg: 'bg-emerald-600',
+    softBg: 'bg-emerald-50',
     effect: null
   },
   advent: {
@@ -67,6 +68,7 @@ const SEASONS = {
     badgeBg: 'bg-purple-950/30 text-purple-100 border-purple-200/40',
     accentText: 'text-purple-700',
     accentBg: 'bg-purple-700',
+    softBg: 'bg-purple-50',
     effect: 'snow'
   },
   christmas: {
@@ -77,6 +79,7 @@ const SEASONS = {
     badgeBg: 'bg-red-950/35 text-rose-50 border-amber-200/50',
     accentText: 'text-red-600',
     accentBg: 'bg-red-600',
+    softBg: 'bg-red-50',
     effect: 'snow'
   },
   epiphany: {
@@ -87,6 +90,7 @@ const SEASONS = {
     badgeBg: 'bg-teal-950/30 text-teal-50 border-teal-200/40',
     accentText: 'text-teal-700',
     accentBg: 'bg-teal-600',
+    softBg: 'bg-teal-50',
     effect: null
   },
   lent: {
@@ -97,6 +101,7 @@ const SEASONS = {
     badgeBg: 'bg-fuchsia-950/35 text-fuchsia-100 border-fuchsia-200/40',
     accentText: 'text-fuchsia-800',
     accentBg: 'bg-fuchsia-800',
+    softBg: 'bg-fuchsia-50',
     effect: null
   },
   pentecost: {
@@ -107,6 +112,7 @@ const SEASONS = {
     badgeBg: 'bg-orange-950/30 text-orange-50 border-orange-200/40',
     accentText: 'text-orange-700',
     accentBg: 'bg-orange-600',
+    softBg: 'bg-orange-50',
     effect: 'dove'
   }
 };
@@ -4477,23 +4483,23 @@ export default function App() {
 
               <div
                 onClick={() => setActiveTab('prayer')}
-                className="cursor-pointer rounded-2xl bg-gradient-to-r from-indigo-700 to-violet-600 text-white p-4 shadow-md hover:shadow-lg transition flex items-center justify-between"
+                className="cursor-pointer rounded-2xl bg-white/95 border border-slate-200/70 p-4 shadow-2xs hover:shadow-md transition flex items-center justify-between"
               >
                 <div>
-                  <div className="text-sm font-extrabold">🙏 이번 주 기도제목</div>
-                  <div className="text-[11px] text-violet-200 mt-0.5">
+                  <div className="text-sm font-extrabold text-slate-800">🙏 이번 주 기도제목</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">
                     익명으로 나누고, 함께 기도해요{(publicData.prayerRequests || []).length > 0 ? ` · ${(publicData.prayerRequests || []).length}개 올라왔어요` : ''}
                   </div>
                 </div>
-                <span className="text-xs bg-white text-violet-700 px-3 py-1.5 rounded-full font-extrabold shrink-0">기도하기 →</span>
+                <span className={`text-xs ${currentSeason.softBg} ${currentSeason.accentText} px-3 py-1.5 rounded-full font-extrabold shrink-0`}>기도하기 →</span>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <button
                   onClick={() => setActiveTab('praise')}
-                  className="p-4 rounded-2xl bg-emerald-50/95 border border-emerald-200/80 text-left hover:bg-emerald-100/70 transition shadow-2xs group"
+                  className="p-4 rounded-2xl bg-white/95 border border-slate-200/70 text-left hover:shadow-md transition shadow-2xs group"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center mb-3 group-hover:scale-105 transition">
+                  <div className={`w-10 h-10 rounded-xl ${currentSeason.softBg} ${currentSeason.accentText} flex items-center justify-center mb-3 group-hover:scale-105 transition`}>
                     <Music className="w-5 h-5" />
                   </div>
                   <div className="font-bold text-slate-800 text-sm">이번 달 찬양</div>
@@ -4502,9 +4508,9 @@ export default function App() {
 
                 <button
                   onClick={() => setActiveTab('calendar')}
-                  className="p-4 rounded-2xl bg-sky-50/95 border border-sky-200/80 text-left hover:bg-sky-100/70 transition shadow-2xs group"
+                  className="p-4 rounded-2xl bg-white/95 border border-slate-200/70 text-left hover:shadow-md transition shadow-2xs group"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center mb-3 group-hover:scale-105 transition">
+                  <div className={`w-10 h-10 rounded-xl ${currentSeason.softBg} ${currentSeason.accentText} flex items-center justify-center mb-3 group-hover:scale-105 transition`}>
                     <Calendar className="w-5 h-5" />
                   </div>
                   <div className="font-bold text-slate-800 text-sm">이번 달 청소년부</div>
@@ -4514,7 +4520,7 @@ export default function App() {
               </div>
 
               {birthdayBannerData.list.length > 0 && (
-                <div className="rounded-2xl p-3.5 bg-gradient-to-r from-rose-50/95 via-pink-50/95 to-amber-50/95 border border-rose-200/80 shadow-2xs">
+                <div className="rounded-2xl p-3.5 bg-white/95 border border-slate-200/70 shadow-2xs">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-extrabold text-rose-800 flex items-center gap-1.5">
                       <Cake className="w-4 h-4 text-rose-500" />
@@ -4540,7 +4546,7 @@ export default function App() {
 
               <div
                 onClick={() => setActiveTab('game')}
-                className="cursor-pointer rounded-2xl p-4 bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 text-white shadow-md hover:shadow-lg transition flex items-center justify-between"
+                className={`cursor-pointer rounded-2xl p-4 ${currentSeason.accentBg} text-white shadow-md hover:shadow-lg transition flex items-center justify-between`}
               >
                 <div className="flex items-center gap-3">
                   <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-2xl shrink-0">
@@ -4551,7 +4557,7 @@ export default function App() {
                     <div className="text-[11px] text-white/80">미니게임 5종 · 명예의 전당 도전</div>
                   </div>
                 </div>
-                <span className="text-xs bg-white text-indigo-700 px-3 py-1.5 rounded-full font-extrabold shrink-0">
+                <span className={`text-xs bg-white ${currentSeason.accentText} px-3 py-1.5 rounded-full font-extrabold shrink-0`}>
                   게임하기 →
                 </span>
               </div>
