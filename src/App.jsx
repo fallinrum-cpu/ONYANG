@@ -5385,7 +5385,7 @@ export default function App() {
                   </div>
 
                   <div className="space-y-2.5">
-                    {privateData.classes[selectedClassId].students.map((stu) => {
+                    {[...privateData.classes[selectedClassId].students].sort((a, b) => (!!a.isLongAbsent - !!b.isLongAbsent) || a.name.localeCompare(b.name, 'ko')).map((stu) => {
                       const rawRec = privateData.attendanceRecords[selectedDate]?.[stu.id];
                       const rec = rawRec?.status ? rawRec : { status: stu.isLongAbsent ? 'long_absent' : '', reason: rawRec?.reason || '' };
                       return (
