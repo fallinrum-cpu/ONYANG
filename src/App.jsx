@@ -885,7 +885,7 @@ function MyRecordLine({ rankings, gameKey, unit }) {
   return (
     <div className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-amber-50 border border-amber-200">
       <span className="font-bold text-amber-800">⭐ 내 최고 기록{myName ? ` (${myName})` : ''}</span>
-      <span className="font-extrabold text-amber-700">
+      <span className="font-bold text-amber-700">
         {displayBest.toLocaleString()}{unit}
         {myRankIdx >= 0 ? ` · 현재 ${myRankIdx + 1}위` : ' · TOP 10 밖'}
       </span>
@@ -1198,7 +1198,7 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
       <div className="bg-slate-900 text-white p-3.5 rounded-2xl flex items-center justify-between shadow-md">
         <div>
           <div className="text-[10px] text-amber-300 font-bold">면류관 만들기 점수</div>
-          <div className="text-xl font-extrabold">{score.toLocaleString()}점</div>
+          <div className="text-xl font-bold">{score.toLocaleString()}점</div>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5 bg-white/10 px-2.5 py-1.5 rounded-xl">
@@ -1252,8 +1252,8 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
           <div className="absolute inset-0 bg-slate-900/85 backdrop-blur-xs flex items-center justify-center p-4 z-10">
             <div className="bg-white rounded-3xl p-5 w-full max-w-xs text-center space-y-3 shadow-2xl">
               <div className="text-2xl">👑</div>
-              <h3 className="text-lg font-extrabold text-slate-900">면류관 만들기 종료!</h3>
-              <div className="text-2xl font-black text-emerald-600">{score.toLocaleString()}점</div>
+              <h3 className="text-lg font-bold text-slate-900">면류관 만들기 종료!</h3>
+              <div className="text-2xl font-extrabold text-emerald-600">{score.toLocaleString()}점</div>
 
               {!scoreSaved ? (
                 <form onSubmit={handleRecordSubmit} className="space-y-2 pt-1">
@@ -1290,7 +1290,7 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
       </div>
 
       <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
-        <div className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+        <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
           <Trophy className="w-4 h-4 text-amber-500" /> 면류관 만들기 최고 기록 TOP 5
         </div>
         <MyRecordLine rankings={rankings} gameKey="crown" unit="점" />
@@ -1299,14 +1299,14 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
             {rankings.slice(0, 5).map((r, idx) => (
               <div key={idx} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-slate-50">
                 <div className="flex items-center gap-2">
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold ${
+                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
                     idx === 0 ? 'bg-amber-400 text-white' : idx === 1 ? 'bg-slate-400 text-white' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-slate-600'
                   }`}>
                     {idx + 1}
                   </span>
                   <span className="font-bold text-slate-800">{r.name}</span>
                 </div>
-                <span className="font-extrabold text-emerald-700">{r.score.toLocaleString()}점</span>
+                <span className="font-bold text-emerald-700">{r.score.toLocaleString()}점</span>
               </div>
             ))}
           </div>
@@ -1574,7 +1574,7 @@ function DoveFlightGame({ rankings, onSaveScore }) {
               속도 Lv.{speedLv}
             </span>
           </div>
-          <div className="text-xl font-extrabold">
+          <div className="text-xl font-bold">
             {finalScore.toLocaleString()}점 <span className="text-xs font-semibold text-amber-300">({dist}m · ⭐+{stars})</span>
           </div>
         </div>
@@ -1593,7 +1593,7 @@ function DoveFlightGame({ rankings, onSaveScore }) {
           <div className="absolute inset-0 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4 z-10">
             <div className="bg-white/95 rounded-3xl p-5 max-w-[240px] text-center space-y-3 shadow-xl">
               <div className="text-2xl">🕊️</div>
-              <div className="text-sm font-extrabold text-slate-900">성령의 비둘기 비행!</div>
+              <div className="text-sm font-bold text-slate-900">성령의 비둘기 비행!</div>
               <p className="text-[11px] text-slate-500 leading-relaxed">
                 아래 패드를 <b>누르면 상승</b>, <b>떼면 하강</b>!<br />
                 구름 벽을 피해 멀리 날아가세요.
@@ -1601,7 +1601,7 @@ function DoveFlightGame({ rankings, onSaveScore }) {
               <button
                 type="button"
                 onClick={startGame}
-                className="w-full py-3 rounded-2xl bg-sky-600 text-white text-sm font-extrabold hover:bg-sky-700 shadow-md flex items-center justify-center gap-1.5"
+                className="w-full py-3 rounded-2xl bg-sky-600 text-white text-sm font-bold hover:bg-sky-700 shadow-md flex items-center justify-center gap-1.5"
               >
                 <Play className="w-4 h-4 fill-current" /> 시작하기
               </button>
@@ -1613,8 +1613,8 @@ function DoveFlightGame({ rankings, onSaveScore }) {
           <div className="absolute inset-0 bg-slate-900/85 backdrop-blur-xs flex items-center justify-center p-4 z-10">
             <div className="bg-white rounded-3xl p-5 w-full max-w-xs text-center space-y-3 shadow-2xl">
               <div className="text-2xl">🕊️</div>
-              <h3 className="text-lg font-extrabold text-slate-900">비행 종료!</h3>
-              <div className="text-3xl font-black text-sky-600">{finalScore.toLocaleString()}점</div>
+              <h3 className="text-lg font-bold text-slate-900">비행 종료!</h3>
+              <div className="text-3xl font-extrabold text-sky-600">{finalScore.toLocaleString()}점</div>
               <div className="text-[11px] text-slate-500 font-semibold">비행거리 {dist}m + 황금별 {stars}점</div>
 
               {finalScore > 0 && !scoreSaved ? (
@@ -1627,7 +1627,7 @@ function DoveFlightGame({ rankings, onSaveScore }) {
                     onChange={(e) => setPlayerName(e.target.value)}
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-center font-bold"
                   />
-                  <button type="submit" className="w-full py-2.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold">
+                  <button type="submit" className="w-full py-2.5 rounded-xl bg-sky-600 text-white text-xs font-bold">
                     🏆 비둘기 비행 명예의 전당 등록
                   </button>
                 </form>
@@ -1656,7 +1656,7 @@ function DoveFlightGame({ rankings, onSaveScore }) {
         onTouchStart={handlePadDown}
         onTouchEnd={handlePadUp}
         disabled={!isStarted || gameOver}
-        className={`w-full h-20 -mt-2.5 rounded-b-3xl font-extrabold text-sm shadow-md flex flex-col items-center justify-center gap-0.5 select-none touch-none transition ${
+        className={`w-full h-20 -mt-2.5 rounded-b-3xl font-bold text-sm shadow-md flex flex-col items-center justify-center gap-0.5 select-none touch-none transition ${
           !isStarted || gameOver
             ? 'bg-slate-300 text-slate-500'
             : isHolding
@@ -1669,7 +1669,7 @@ function DoveFlightGame({ rankings, onSaveScore }) {
       </button>
 
       <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
-        <div className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+        <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
           <Trophy className="w-4 h-4 text-sky-500" /> 성령의 비둘기 최고 기록 TOP 5
         </div>
         <MyRecordLine rankings={rankings} gameKey="dove" unit="점" />
@@ -1678,14 +1678,14 @@ function DoveFlightGame({ rankings, onSaveScore }) {
             {rankings.slice(0, 5).map((r, idx) => (
               <div key={idx} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-slate-50">
                 <div className="flex items-center gap-2">
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold ${
+                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
                     idx === 0 ? 'bg-amber-400 text-white' : idx === 1 ? 'bg-slate-400 text-white' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-slate-600'
                   }`}>
                     {idx + 1}
                   </span>
                   <span className="font-bold text-slate-800">{r.name}</span>
                 </div>
-                <span className="font-extrabold text-sky-700">{r.score.toLocaleString()}점</span>
+                <span className="font-bold text-sky-700">{r.score.toLocaleString()}점</span>
               </div>
             ))}
           </div>
@@ -1938,7 +1938,7 @@ function BabelTowerGame({ rankings, onSaveScore }) {
               속도 Lv.{speedLv}
             </span>
           </div>
-          <div className="text-xl font-extrabold">
+          <div className="text-xl font-bold">
             {floor}층 <span className="text-xs font-semibold text-emerald-300">({combo}연속 PERFECT)</span>
           </div>
         </div>
@@ -1957,7 +1957,7 @@ function BabelTowerGame({ rankings, onSaveScore }) {
           <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4 z-10">
             <div className="bg-white/95 rounded-3xl p-5 max-w-[240px] text-center space-y-3 shadow-xl">
               <div className="text-2xl">🗼</div>
-              <div className="text-sm font-extrabold text-slate-900">바벨탑 쌓기 준비!</div>
+              <div className="text-sm font-bold text-slate-900">바벨탑 쌓기 준비!</div>
               <p className="text-[11px] text-slate-500 leading-relaxed">
                 아래 조작 패드를 터치해 블록을 쌓으세요.<br />
                 초반엔 천천히, 올라갈수록 빨라집니다!
@@ -1965,7 +1965,7 @@ function BabelTowerGame({ rankings, onSaveScore }) {
               <button
                 type="button"
                 onClick={startGame}
-                className="w-full py-3 rounded-2xl bg-amber-500 text-white text-sm font-extrabold hover:bg-amber-600 shadow-md flex items-center justify-center gap-1.5"
+                className="w-full py-3 rounded-2xl bg-amber-500 text-white text-sm font-bold hover:bg-amber-600 shadow-md flex items-center justify-center gap-1.5"
               >
                 <Play className="w-4 h-4 fill-current" /> 시작하기
               </button>
@@ -1977,8 +1977,8 @@ function BabelTowerGame({ rankings, onSaveScore }) {
           <div className="absolute inset-0 bg-slate-900/85 backdrop-blur-xs flex items-center justify-center p-4 z-10">
             <div className="bg-white rounded-3xl p-5 w-full max-w-xs text-center space-y-3 shadow-2xl">
               <div className="text-2xl">🗼</div>
-              <h3 className="text-lg font-extrabold text-slate-900">바벨탑 완공!</h3>
-              <div className="text-3xl font-black text-amber-600">{floor}층</div>
+              <h3 className="text-lg font-bold text-slate-900">바벨탑 완공!</h3>
+              <div className="text-3xl font-extrabold text-amber-600">{floor}층</div>
 
               {floor > 0 && !scoreSaved ? (
                 <form onSubmit={handleRecordSubmit} className="space-y-2 pt-1">
@@ -1990,7 +1990,7 @@ function BabelTowerGame({ rankings, onSaveScore }) {
                     onChange={(e) => setPlayerName(e.target.value)}
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-center font-bold"
                   />
-                  <button type="submit" className="w-full py-2.5 rounded-xl bg-amber-500 text-white text-xs font-extrabold">
+                  <button type="submit" className="w-full py-2.5 rounded-xl bg-amber-500 text-white text-xs font-bold">
                     🏆 바벨탑 명예의 전당 등록하기
                   </button>
                 </form>
@@ -2017,14 +2017,14 @@ function BabelTowerGame({ rankings, onSaveScore }) {
         type="button"
         onPointerDown={handlePadPress}
         disabled={!isStarted || gameOver}
-        className="w-full h-20 -mt-2.5 rounded-b-3xl bg-gradient-to-r from-amber-500 to-orange-500 active:from-amber-600 active:to-orange-600 disabled:from-slate-300 disabled:to-slate-400 text-white font-extrabold text-base shadow-md flex flex-col items-center justify-center gap-0.5 select-none touch-none transition"
+        className="w-full h-20 -mt-2.5 rounded-b-3xl bg-gradient-to-r from-amber-500 to-orange-500 active:from-amber-600 active:to-orange-600 disabled:from-slate-300 disabled:to-slate-400 text-white font-bold text-base shadow-md flex flex-col items-center justify-center gap-0.5 select-none touch-none transition"
       >
         <span>⬇ 여기를 터치해서 블록 내려놓기</span>
         <span className="text-[11px] font-medium text-white/85">한 번 터치에 1층씩 정확히 쌓입니다</span>
       </button>
 
       <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
-        <div className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+        <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
           <Trophy className="w-4 h-4 text-amber-500" /> 바벨탑 쌓기 최고 기록 TOP 5
         </div>
         <MyRecordLine rankings={rankings} gameKey="babel" unit="층" />
@@ -2033,14 +2033,14 @@ function BabelTowerGame({ rankings, onSaveScore }) {
             {rankings.slice(0, 5).map((r, idx) => (
               <div key={idx} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-slate-50">
                 <div className="flex items-center gap-2">
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold ${
+                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
                     idx === 0 ? 'bg-amber-400 text-white' : idx === 1 ? 'bg-slate-400 text-white' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-slate-600'
                   }`}>
                     {idx + 1}
                   </span>
                   <span className="font-bold text-slate-800">{r.name}</span>
                 </div>
-                <span className="font-extrabold text-amber-700">{r.score}층</span>
+                <span className="font-bold text-amber-700">{r.score}층</span>
               </div>
             ))}
           </div>
@@ -2498,7 +2498,7 @@ function BlockFitGame({ rankings, onSaveScore }) {
               </span>
             )}
           </div>
-          <div className="text-xl font-extrabold">{score.toLocaleString()}점</div>
+          <div className="text-xl font-bold">{score.toLocaleString()}점</div>
         </div>
         <button
           type="button"
@@ -2511,7 +2511,7 @@ function BlockFitGame({ rankings, onSaveScore }) {
 
       <div className="relative bg-slate-900 p-2.5 rounded-3xl shadow-inner border-2 border-slate-800 overflow-hidden">
         {floatingTag && (
-          <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-gradient-to-r from-amber-400 via-pink-500 to-indigo-500 text-white text-[11px] font-black shadow-lg whitespace-nowrap">
+          <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-slate-900 text-white text-[11px] font-extrabold shadow-lg whitespace-nowrap">
             ✨ {floatingTag.text}
           </div>
         )}
@@ -2561,8 +2561,8 @@ function BlockFitGame({ rankings, onSaveScore }) {
           <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-xs rounded-3xl flex items-center justify-center p-4 z-20">
             <div className="bg-white rounded-3xl p-5 w-full max-w-xs text-center space-y-3 shadow-2xl">
               <div className="text-2xl">🧩</div>
-              <h3 className="text-lg font-extrabold text-slate-900">더 이상 놓을 곳이 없어요!</h3>
-              <div className="text-3xl font-black text-indigo-600">{score.toLocaleString()}점</div>
+              <h3 className="text-lg font-bold text-slate-900">더 이상 놓을 곳이 없어요!</h3>
+              <div className="text-3xl font-extrabold text-indigo-600">{score.toLocaleString()}점</div>
 
               {score > 0 && !scoreSaved ? (
                 <form onSubmit={handleRecordSubmit} className="space-y-2 pt-1">
@@ -2574,7 +2574,7 @@ function BlockFitGame({ rankings, onSaveScore }) {
                     onChange={(e) => setPlayerName(e.target.value)}
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-center font-bold"
                   />
-                  <button type="submit" className="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">
+                  <button type="submit" className="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">
                     🏆 블록 핏 명예의 전당 등록하기
                   </button>
                 </form>
@@ -2680,7 +2680,7 @@ function BlockFitGame({ rankings, onSaveScore }) {
       )}
 
       <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
-        <div className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+        <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
           <Trophy className="w-4 h-4 text-indigo-500" /> 블록 핏 최고 기록 TOP 5
         </div>
         <MyRecordLine rankings={rankings} gameKey="block" unit="점" />
@@ -2689,14 +2689,14 @@ function BlockFitGame({ rankings, onSaveScore }) {
             {rankings.slice(0, 5).map((r, idx) => (
               <div key={idx} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-slate-50">
                 <div className="flex items-center gap-2">
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold ${
+                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
                     idx === 0 ? 'bg-amber-400 text-white' : idx === 1 ? 'bg-slate-400 text-white' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-slate-600'
                   }`}>
                     {idx + 1}
                   </span>
                   <span className="font-bold text-slate-800">{r.name}</span>
                 </div>
-                <span className="font-extrabold text-indigo-700">{r.score.toLocaleString()}점</span>
+                <span className="font-bold text-indigo-700">{r.score.toLocaleString()}점</span>
               </div>
             ))}
           </div>
@@ -2864,7 +2864,7 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
             <span>{reference}</span>
             <span className="text-rose-300">오타 감점 -{mistakeCount * 35}점</span>
           </div>
-          <div className="text-xl font-extrabold tabular-nums">
+          <div className="text-xl font-bold tabular-nums">
             {(finished ? finalSeconds : elapsedMs / 1000).toFixed(1)}초
             <span className="text-xs font-semibold text-amber-300 ml-2">
               {Math.min(normalizedInput.length, fullTargetText.length)} / {fullTargetText.length}자
@@ -2922,7 +2922,7 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-slate-800"
+              className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800"
             >
               지금까지 입력한 내용으로 기록 완료
             </button>
@@ -2932,9 +2932,9 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
         {finished && (
           <div className="py-3 text-center space-y-3">
             <div className="text-2xl">⌨️</div>
-            <h3 className="text-lg font-extrabold text-slate-900">말씀 타자 완료!</h3>
+            <h3 className="text-lg font-bold text-slate-900">말씀 타자 완료!</h3>
             <div className="space-y-0.5">
-              <div className="text-3xl font-black text-emerald-600">{finalScore.toLocaleString()}점</div>
+              <div className="text-3xl font-extrabold text-emerald-600">{finalScore.toLocaleString()}점</div>
               <div className="text-xs font-bold text-slate-500">
                 {finalSeconds.toFixed(1)}초 · 오타 {mistakeCount}회 (-{mistakeCount * 35}점)
               </div>
@@ -2950,7 +2950,7 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
                   onChange={(e) => setPlayerName(e.target.value)}
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-center font-bold"
                 />
-                <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">
+                <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">
                   🏆 말씀 타자 명예의 전당 등록하기
                 </button>
               </form>
@@ -2972,7 +2972,7 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
       </div>
 
       <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
-        <div className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+        <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
           <Trophy className="w-4 h-4 text-emerald-600" /> 말씀 타자 최고 기록 TOP 5
         </div>
         <MyRecordLine rankings={rankings} gameKey="typing" unit="점" />
@@ -2981,14 +2981,14 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
             {rankings.slice(0, 5).map((r, idx) => (
               <div key={idx} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-slate-50">
                 <div className="flex items-center gap-2">
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-extrabold ${
+                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
                     idx === 0 ? 'bg-amber-400 text-white' : idx === 1 ? 'bg-slate-400 text-white' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-slate-600'
                   }`}>
                     {idx + 1}
                   </span>
                   <span className="font-bold text-slate-800">{r.name}</span>
                 </div>
-                <span className="font-extrabold text-emerald-700">
+                <span className="font-bold text-emerald-700">
                   {r.score.toLocaleString()}점
                   {typeof r.seconds === 'number' && (
                     <span className="text-[10px] font-semibold text-slate-500 ml-1">({r.seconds.toFixed(1)}초)</span>
@@ -3034,7 +3034,7 @@ function MiniGameCenter({
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
-        <span className="text-xs font-extrabold text-indigo-700 bg-white/90 px-3 py-1 rounded-full">
+        <span className="text-xs font-bold text-indigo-700 bg-white/90 px-3 py-1 rounded-full">
           청소년부 미니게임존 🎮
         </span>
       </div>
@@ -3042,7 +3042,7 @@ function MiniGameCenter({
       <div className="grid grid-cols-5 gap-1 bg-white/85 backdrop-blur-md p-1.5 rounded-2xl border border-white shadow-2xs">
         <button
           onClick={() => setSelectedGame('crown')}
-          className={`py-2 px-0.5 rounded-xl text-[10px] font-extrabold transition flex flex-col items-center justify-center gap-0.5 ${
+          className={`py-2 px-0.5 rounded-xl text-[10px] font-bold transition flex flex-col items-center justify-center gap-0.5 ${
             selectedGame === 'crown'
               ? 'bg-emerald-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
@@ -3052,7 +3052,7 @@ function MiniGameCenter({
         </button>
         <button
           onClick={() => setSelectedGame('dove')}
-          className={`py-2 px-0.5 rounded-xl text-[10px] font-extrabold transition flex flex-col items-center justify-center gap-0.5 ${
+          className={`py-2 px-0.5 rounded-xl text-[10px] font-bold transition flex flex-col items-center justify-center gap-0.5 ${
             selectedGame === 'dove'
               ? 'bg-sky-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
@@ -3062,7 +3062,7 @@ function MiniGameCenter({
         </button>
         <button
           onClick={() => setSelectedGame('babel')}
-          className={`py-2 px-0.5 rounded-xl text-[10px] font-extrabold transition flex flex-col items-center justify-center gap-0.5 ${
+          className={`py-2 px-0.5 rounded-xl text-[10px] font-bold transition flex flex-col items-center justify-center gap-0.5 ${
             selectedGame === 'babel'
               ? 'bg-amber-500 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
@@ -3072,7 +3072,7 @@ function MiniGameCenter({
         </button>
         <button
           onClick={() => setSelectedGame('block')}
-          className={`py-2 px-0.5 rounded-xl text-[10px] font-extrabold transition flex flex-col items-center justify-center gap-0.5 ${
+          className={`py-2 px-0.5 rounded-xl text-[10px] font-bold transition flex flex-col items-center justify-center gap-0.5 ${
             selectedGame === 'block'
               ? 'bg-indigo-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
@@ -3082,7 +3082,7 @@ function MiniGameCenter({
         </button>
         <button
           onClick={() => setSelectedGame('typing')}
-          className={`py-2 px-0.5 rounded-xl text-[10px] font-extrabold transition flex flex-col items-center justify-center gap-0.5 ${
+          className={`py-2 px-0.5 rounded-xl text-[10px] font-bold transition flex flex-col items-center justify-center gap-0.5 ${
             selectedGame === 'typing'
               ? 'bg-teal-600 text-white shadow-sm'
               : 'text-slate-600 hover:bg-slate-100'
@@ -4419,7 +4419,7 @@ export default function App() {
 
           {activeTab === 'home' && (
             <>
-              <div className={`rounded-3xl p-5 text-white bg-gradient-to-br ${currentSeason.bannerGradient} shadow-lg relative overflow-hidden transition-all duration-500`}>
+              <div className={`rounded-3xl p-5 text-white ${currentSeason.accentBg} relative overflow-hidden transition-all duration-500`}>
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs">
                     2026 청소년부 표어
@@ -4433,7 +4433,7 @@ export default function App() {
                   </button>
                 </div>
 
-                <h1 className="text-[22px] sm:text-2xl font-extrabold tracking-tight whitespace-nowrap mb-1.5">
+                <h1 className="text-[22px] sm:text-2xl font-bold tracking-tight whitespace-nowrap mb-1.5">
                   함께 지어져 가는 청소년부
                 </h1>
                 <p className="text-xs text-white/90 leading-relaxed">
@@ -4448,7 +4448,7 @@ export default function App() {
                   className="w-full px-3.5 py-2.5 rounded-2xl bg-white/95 backdrop-blur-md border border-amber-200/90 shadow-2xs flex items-center justify-between gap-2 text-left hover:bg-amber-50/70 transition"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold shrink-0">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold shrink-0">
                       <Megaphone className="w-3 h-3" /> 공지
                     </span>
                     <span className="text-xs font-bold text-slate-800 truncate">
@@ -4536,12 +4536,12 @@ export default function App() {
                 className="cursor-pointer rounded-2xl bg-white/95 border border-slate-200/70 p-4 shadow-2xs hover:shadow-md transition flex items-center justify-between"
               >
                 <div>
-                  <div className="text-sm font-extrabold text-slate-800">🙏 함께 기도해요</div>
+                  <div className="text-sm font-bold text-slate-800">🙏 함께 기도해요</div>
                   <div className="text-[11px] text-slate-500 mt-0.5">
                     익명으로 나누고, 함께 기도해요{(publicData.prayerRequests || []).length > 0 ? ` · ${(publicData.prayerRequests || []).length}개 올라왔어요` : ''}
                   </div>
                 </div>
-                <span className={`text-xs ${currentSeason.softBg} ${currentSeason.accentText} px-3 py-1.5 rounded-full font-extrabold shrink-0`}>기도하기 →</span>
+                <span className={`text-xs ${currentSeason.softBg} ${currentSeason.accentText} px-3 py-1.5 rounded-full font-bold shrink-0`}>기도하기 →</span>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -4572,7 +4572,7 @@ export default function App() {
               {birthdayBannerData.list.length > 0 && (
                 <div className="rounded-2xl p-3.5 bg-white/95 border border-slate-200/70 shadow-2xs">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-extrabold text-rose-800 flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-rose-800 flex items-center gap-1.5">
                       <Cake className="w-4 h-4 text-rose-500" />
                       {birthdayBannerData.month}월 생일을 진심으로 축하합니다! 🎉
                     </span>
@@ -4603,11 +4603,11 @@ export default function App() {
                     🎮
                   </div>
                   <div>
-                    <div className="text-sm font-extrabold">오늘은 누가 1등?</div>
+                    <div className="text-sm font-bold">오늘은 누가 1등?</div>
                     <div className="text-[11px] text-white/80">미니게임 5종 · 명예의 전당 도전</div>
                   </div>
                 </div>
-                <span className={`text-xs bg-white ${currentSeason.accentText} px-3 py-1.5 rounded-full font-extrabold shrink-0`}>
+                <span className={`text-xs bg-white ${currentSeason.accentText} px-3 py-1.5 rounded-full font-bold shrink-0`}>
                   게임하기 →
                 </span>
               </div>
@@ -4658,14 +4658,14 @@ export default function App() {
               </div>
 
               <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white/80">
-                <h2 className="text-xl font-extrabold text-slate-900">이번 달 찬양 리스트</h2>
+                <h2 className="text-xl font-bold text-slate-900">이번 달 찬양 리스트</h2>
                 <p className="text-xs text-slate-500 mt-1">찬양을 누르면 유튜브 영상으로 바로 연결됩니다.</p>
               </div>
 
               {isEditingPraise && (
                 <form onSubmit={handleAddSong} className="p-4 rounded-2xl bg-white/95 border border-emerald-200 space-y-2.5 shadow-sm">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold text-emerald-900">+ 새 찬양 추가하기</span>
+                    <span className="text-xs font-bold text-emerald-900">+ 새 찬양 추가하기</span>
                     <button
                       type="button"
                       onClick={handleResetPraises}
@@ -4721,7 +4721,7 @@ export default function App() {
                         key={song.id}
                         className="p-4 rounded-2xl bg-white border-2 border-emerald-400 space-y-2.5 shadow-sm"
                       >
-                        <div className="text-xs font-extrabold text-emerald-800">
+                        <div className="text-xs font-bold text-emerald-800">
                           {idx + 1}번 찬양 수정
                         </div>
                         <input
@@ -4856,7 +4856,7 @@ export default function App() {
               </div>
 
               <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white/80">
-                <h2 className="text-xl font-extrabold text-slate-900">이번 달 청소년부</h2>
+                <h2 className="text-xl font-bold text-slate-900">이번 달 청소년부</h2>
                 <p className="text-xs text-slate-500 mt-1">주별 특별 프로그램과 예배 일정을 확인하세요.</p>
               </div>
 
@@ -4932,7 +4932,7 @@ export default function App() {
               </div>
 
               <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white/80">
-                <h2 className="text-xl font-extrabold text-slate-900">성경봉독 및 대표기도</h2>
+                <h2 className="text-xl font-bold text-slate-900">성경봉독 및 대표기도</h2>
                 <p className="text-[11px] text-slate-500 mt-0.5">매주 월요일이 되면 다음 주일 섬김이가 이번 주일로 자동 이동합니다.</p>
               </div>
 
@@ -4944,7 +4944,7 @@ export default function App() {
                     key={wk}
                     className="p-4 rounded-2xl bg-white/95 backdrop-blur-md border border-white/80 space-y-3 shadow-2xs"
                   >
-                    <div className={`text-xs font-extrabold ${isThis ? currentSeason.accentText : 'text-slate-500'}`}>
+                    <div className={`text-xs font-bold ${isThis ? currentSeason.accentText : 'text-slate-500'}`}>
                       {isThis ? '이번 주일 예배 순서' : '다음 주일 예고'}
                     </div>
                     <div className="bg-slate-50/80 p-3.5 rounded-xl space-y-2.5 text-sm">
@@ -5006,7 +5006,7 @@ export default function App() {
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white/80">
-                <h2 className="text-xl font-extrabold text-slate-900">청소년부 사진첩</h2>
+                <h2 className="text-xl font-bold text-slate-900">청소년부 사진첩</h2>
                 <p className="text-xs text-slate-500 mt-1">사진을 누르면 크게 보고 좌우로 넘겨볼 수 있습니다.</p>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -5049,7 +5049,7 @@ export default function App() {
               </button>
               <div className="p-4 rounded-2xl bg-slate-900 text-white">
                 <div className="text-xs text-amber-300 font-semibold">{publicData.quiz.passage}</div>
-                <h2 className="text-lg font-extrabold mt-0.5">{publicData.quiz.title}</h2>
+                <h2 className="text-lg font-bold mt-0.5">{publicData.quiz.title}</h2>
               </div>
 
               <form onSubmit={handleQuizSubmit} className="space-y-4">
@@ -5079,7 +5079,7 @@ export default function App() {
                           <div className="text-sm font-bold text-slate-800">
                             Q{qIdx + 1}. {item.q}
                           </div>
-                          <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 shrink-0">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 shrink-0">
                             주관식
                           </span>
                         </div>
@@ -5153,12 +5153,12 @@ export default function App() {
                   </button>
                 ) : (
                   <div className="p-4 rounded-2xl bg-white/95 border border-emerald-200 text-center space-y-2">
-                    <div className="text-sm font-extrabold text-emerald-800">
+                    <div className="text-sm font-bold text-emerald-800">
                       🎉 {quizStudentName} 친구, 말씀 복습 완료!
                     </div>
                     <p className="text-xs text-emerald-700">홈 화면 명예의 전당 전광판에 이름이 등록되었습니다.</p>
                     {quizStreak > 1 && (
-                      <p className="text-xs font-extrabold text-amber-600">🔥 {quizStreak}주 연속 완료 중!</p>
+                      <p className="text-xs font-bold text-amber-600">🔥 {quizStreak}주 연속 완료 중!</p>
                     )}
                     <button
                       type="button"
@@ -5182,10 +5182,10 @@ export default function App() {
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-indigo-700 to-violet-600 text-white">
-                <div className="text-[11px] text-violet-200 font-semibold">익명으로 나누는</div>
-                <h2 className="text-lg font-extrabold mt-0.5">🙏 함께 기도해요</h2>
-                <p className="text-[11px] text-violet-100 mt-1">이름은 보이지 않아요. 함께 기도해요 버튼으로 마음을 전해요.</p>
+              <div className={`p-4 rounded-2xl ${currentSeason.accentBg} text-white`}>
+                <div className="text-[11px] text-white/80 font-semibold">익명으로 나누는</div>
+                <h2 className="text-lg font-bold mt-0.5">🙏 함께 기도해요</h2>
+                <p className="text-[11px] text-white/85 mt-1">이름은 보이지 않아요. 함께 기도해요 버튼으로 마음을 전해요.</p>
               </div>
 
               {(publicData.prayerRequests || []).length === 0 ? (
@@ -5239,7 +5239,7 @@ export default function App() {
                 />
                 <button
                   onClick={handleAddPrayer}
-                  className="w-full mt-2 py-3 rounded-xl bg-violet-700 text-white text-sm font-extrabold hover:bg-violet-800 transition"
+                  className="w-full mt-2 py-3 rounded-xl bg-violet-700 text-white text-sm font-bold hover:bg-violet-800 transition"
                 >
                   익명으로 올리기
                 </button>
@@ -5309,26 +5309,26 @@ export default function App() {
                           <span className="text-[11px] font-bold text-emerald-300">
                             📊 {selectedDate} 전체 출석 합계
                           </span>
-                          <span className="text-xs font-extrabold bg-emerald-500/20 text-emerald-200 px-2.5 py-0.5 rounded-full">
+                          <span className="text-xs font-bold bg-emerald-500/20 text-emerald-200 px-2.5 py-0.5 rounded-full">
                             총 출석 {dailyAttendanceSummary.totalAttended}명 / 재적 {dailyAttendanceSummary.totalStudents}명
                           </span>
                         </div>
                         <div className="grid grid-cols-4 gap-1.5 pt-1 text-center">
                           <div className="bg-white/10 rounded-xl py-1.5">
                             <div className="text-[10px] text-slate-300">1부 출석</div>
-                            <div className="text-sm font-extrabold text-emerald-400">{dailyAttendanceSummary.presentOnly}명</div>
+                            <div className="text-sm font-bold text-emerald-400">{dailyAttendanceSummary.presentOnly}명</div>
                           </div>
                           <div className="bg-white/10 rounded-xl py-1.5">
                             <div className="text-[10px] text-slate-300">2부 예배</div>
-                            <div className="text-sm font-extrabold text-sky-400">{dailyAttendanceSummary.secondOnly}명</div>
+                            <div className="text-sm font-bold text-sky-400">{dailyAttendanceSummary.secondOnly}명</div>
                           </div>
                           <div className="bg-white/10 rounded-xl py-1.5">
                             <div className="text-[10px] text-slate-300">결석</div>
-                            <div className="text-sm font-extrabold text-rose-400">{dailyAttendanceSummary.absentCount}명</div>
+                            <div className="text-sm font-bold text-rose-400">{dailyAttendanceSummary.absentCount}명</div>
                           </div>
                           <div className="bg-white/10 rounded-xl py-1.5">
                             <div className="text-[10px] text-slate-300">장결자</div>
-                            <div className="text-sm font-extrabold text-amber-300">{dailyAttendanceSummary.longAbsentCount}명</div>
+                            <div className="text-sm font-bold text-amber-300">{dailyAttendanceSummary.longAbsentCount}명</div>
                           </div>
                         </div>
                       </div>
@@ -5355,7 +5355,7 @@ export default function App() {
                           }}
                           className="p-4 rounded-2xl bg-white/95 border border-white hover:border-emerald-500 text-center transition shadow-sm flex flex-col items-center justify-center gap-1"
                         >
-                          <span className="text-lg font-extrabold text-slate-900">{cls.grade}</span>
+                          <span className="text-lg font-bold text-slate-900">{cls.grade}</span>
                           <span className="text-xs font-semibold text-emerald-700">{cls.teacher}</span>
                           <span className="mt-1.5 text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
                             {adminTab === 'attendance'
@@ -5380,7 +5380,7 @@ export default function App() {
                   </button>
 
                   <div className="p-3.5 rounded-2xl bg-slate-800 text-white">
-                    <div className="text-base font-extrabold">{privateData.classes[selectedClassId].grade} 출석부</div>
+                    <div className="text-base font-bold">{privateData.classes[selectedClassId].grade} 출석부</div>
                     <div className="text-xs text-slate-300">{privateData.classes[selectedClassId].teacher} · {selectedDate}</div>
                   </div>
 
@@ -5509,7 +5509,7 @@ export default function App() {
                   </div>
 
                   <form onSubmit={handleAddStudent} className="p-4 rounded-2xl bg-white/95 border border-emerald-200 space-y-2.5">
-                    <div className="text-xs font-extrabold text-emerald-900 flex items-center gap-1">
+                    <div className="text-xs font-bold text-emerald-900 flex items-center gap-1">
                       <UserPlus className="w-3.5 h-3.5" /> {privateData.classes[selectedClassId].grade} 새 학생 등록
                     </div>
                     <div className="grid grid-cols-3 gap-2">
@@ -5668,17 +5668,17 @@ export default function App() {
                   <div className="grid grid-cols-2 gap-3">
                     <div className="p-4 rounded-2xl bg-emerald-600 text-white">
                       <div className="text-xs text-emerald-100">전체 재적 인원</div>
-                      <div className="text-2xl font-extrabold mt-1">{statsSummary.totalCount}명</div>
+                      <div className="text-2xl font-bold mt-1">{statsSummary.totalCount}명</div>
                     </div>
                     <div className="p-4 rounded-2xl bg-slate-800 text-white">
                       <div className="text-xs text-slate-300">이번 달 평균 출석률</div>
-                      <div className="text-2xl font-extrabold mt-1">{statsSummary.thisMonthRate}%</div>
+                      <div className="text-2xl font-bold mt-1">{statsSummary.thisMonthRate}%</div>
                     </div>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-white/95 border border-white space-y-3 shadow-2xs">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                         <Users className="w-4 h-4 text-emerald-600" /> 학년별 출석 현황
                       </span>
                       <span className="text-[10px] font-semibold text-slate-400">
@@ -5691,14 +5691,14 @@ export default function App() {
                         <div key={cls.id} className="space-y-1">
                           <div className="flex items-center justify-between text-xs">
                             <div className="flex items-center gap-1.5">
-                              <span className="font-extrabold text-slate-800">{cls.grade}</span>
+                              <span className="font-bold text-slate-800">{cls.grade}</span>
                               <span className="text-[11px] text-slate-400">({cls.teacher})</span>
                             </div>
                             <div className="flex items-center gap-2">
                               <span className="text-[11px] font-medium text-slate-500">
                                 {cls.avgPresent}/{cls.total}명
                               </span>
-                              <span className="font-extrabold text-emerald-700 w-9 text-right">
+                              <span className="font-bold text-emerald-700 w-9 text-right">
                                 {cls.rate}%
                               </span>
                             </div>
@@ -5715,7 +5715,7 @@ export default function App() {
 
                     <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
                       <span className="font-bold text-slate-500">전체 재적 인원</span>
-                      <span className="font-extrabold text-slate-800">총 {statsSummary.totalCount}명</span>
+                      <span className="font-bold text-slate-800">총 {statsSummary.totalCount}명</span>
                     </div>
                   </div>
 
@@ -5737,7 +5737,7 @@ export default function App() {
                   </div>
 
                   <div className="p-4 rounded-2xl bg-white/95 border border-rose-200 space-y-2">
-                    <div className="text-xs font-extrabold text-rose-800 flex items-center gap-1.5">
+                    <div className="text-xs font-bold text-rose-800 flex items-center gap-1.5">
                       <AlertTriangle className="w-4 h-4" /> 연속 결석 관심·심방 대상자
                     </div>
                     {statsSummary.consecutiveAbsentees.length > 0 ? (
@@ -5762,7 +5762,7 @@ export default function App() {
               {adminTab === 'content' && (
                 <div className="space-y-4">
                   <form onSubmit={handleSaveNotice} className="p-4 rounded-2xl bg-white/95 border border-amber-200 space-y-3 shadow-2xs">
-                    <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                    <div className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
                       <Megaphone className="w-4 h-4 text-amber-500" /> 홈 화면 한 줄 공지사항 관리
                     </div>
 
@@ -5776,7 +5776,7 @@ export default function App() {
                         />
                         <span>홈에 표시</span>
                       </label>
-                      <label className="flex items-center gap-1.5 text-xs font-extrabold text-rose-700 cursor-pointer">
+                      <label className="flex items-center gap-1.5 text-xs font-bold text-rose-700 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={noticeImportantInput}
@@ -5804,14 +5804,14 @@ export default function App() {
                     />
                     <button
                       type="submit"
-                      className="w-full py-2.5 rounded-xl bg-amber-500 text-white text-xs font-extrabold hover:bg-amber-600"
+                      className="w-full py-2.5 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600"
                     >
                       공지사항 저장하기
                     </button>
                   </form>
 
                   <div className="p-4 rounded-2xl bg-white/95 border border-teal-200 space-y-1.5 shadow-2xs">
-                    <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                    <div className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
                       <Keyboard className="w-4 h-4 text-teal-600" /> 말씀 타자 게임 본문
                     </div>
                     <p className="text-xs text-slate-500 leading-relaxed">
@@ -5821,10 +5821,10 @@ export default function App() {
 
                   <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 space-y-3 shadow-2xs">
                     <div className="flex items-center justify-between">
-                      <div className="text-sm font-extrabold text-amber-950 flex items-center gap-1.5">
+                      <div className="text-sm font-bold text-amber-950 flex items-center gap-1.5">
                         <Gift className="w-4 h-4 text-amber-600" /> 깜짝 간식 당첨 이벤트
                       </div>
-                      <span className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
+                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
                         luckyEv.active && luckyRemaining > 0
                           ? 'bg-emerald-600 text-white'
                           : 'bg-slate-300 text-slate-700'
@@ -5874,7 +5874,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => handleSaveLuckyEvent(true)}
-                        className="py-2.5 rounded-xl bg-amber-500 text-white text-xs font-extrabold hover:bg-amber-600"
+                        className="py-2.5 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600"
                       >
                         🎉 이벤트 켜기 / 설정저장
                       </button>
@@ -5889,7 +5889,7 @@ export default function App() {
 
                     <div className="pt-2 border-t border-amber-200/80 space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-extrabold text-amber-950">
+                        <span className="text-[11px] font-bold text-amber-950">
                           당첨자 명단 ({luckyWinners.length}/{luckyEv.maxWinners || 0}명)
                         </span>
                         <button
@@ -5915,7 +5915,7 @@ export default function App() {
                   </div>
 
                   <div className="p-4 rounded-2xl bg-white/95 border border-white space-y-2">
-                    <div className="text-xs font-extrabold text-slate-700">빠른 콘텐츠 편집 바로가기</div>
+                    <div className="text-xs font-bold text-slate-700">빠른 콘텐츠 편집 바로가기</div>
                     <div className="grid grid-cols-3 gap-2">
                       <button
                         onClick={() => { setIsEditingPraise(true); setActiveTab('praise'); }}
@@ -5939,7 +5939,7 @@ export default function App() {
                   </div>
 
                   <form onSubmit={handlePhotoUpload} className="p-4 rounded-2xl bg-white/95 border border-white space-y-3">
-                    <div className="text-sm font-extrabold text-slate-900 flex items-center justify-between">
+                    <div className="text-sm font-bold text-slate-900 flex items-center justify-between">
                       <span className="flex items-center gap-1.5">
                         <Camera className="w-4 h-4 text-rose-500" /> 활동 사진첩 올리기 (여러 장 가능)
                       </span>
@@ -6006,13 +6006,13 @@ export default function App() {
 
                   <form onSubmit={handlePublishNewQuiz} className="p-4 rounded-2xl bg-white/95 border border-white space-y-3">
                     <div className="flex items-center justify-between">
-                      <div className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                      <div className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
                         <Award className="w-4 h-4 text-amber-500" /> 새 주간 설교 퀴즈 출제
                       </div>
                       <button
                         type="button"
                         onClick={handleAddDraftQuestion}
-                        className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-extrabold hover:bg-amber-200"
+                        className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-bold hover:bg-amber-200"
                       >
                         <Plus className="w-3.5 h-3.5" /> 문제 추가하기
                       </button>
@@ -6038,9 +6038,9 @@ export default function App() {
                       {draftQuestions.map((dq, qIdx) => (
                         <div key={qIdx} className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-xs font-extrabold text-slate-700">문제 {qIdx + 1}</span>
+                            <span className="text-xs font-bold text-slate-700">문제 {qIdx + 1}</span>
                             <div className="flex items-center gap-1.5">
-                              <div className="inline-flex rounded-lg bg-white border border-slate-200 p-0.5 text-[10px] font-extrabold">
+                              <div className="inline-flex rounded-lg bg-white border border-slate-200 p-0.5 text-[10px] font-bold">
                                 <button
                                   type="button"
                                   onClick={() => handleUpdateDraftQuestion(qIdx, 'type', 'choice')}
@@ -6137,7 +6137,7 @@ export default function App() {
 
                   <div className="p-4 rounded-2xl bg-white/95 border border-white space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-slate-800">미니게임 순위 리셋</span>
+                      <span className="text-xs font-bold text-slate-800">미니게임 순위 리셋</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -6151,7 +6151,7 @@ export default function App() {
                             });
                           }
                         }}
-                        className="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-xs font-extrabold hover:bg-rose-200"
+                        className="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-xs font-bold hover:bg-rose-200"
                       >
                         전체 리셋
                       </button>
@@ -6260,7 +6260,7 @@ export default function App() {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between">
-                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold ${
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
                   noticeData.isImportantPopup
                     ? 'bg-rose-100 text-rose-700'
                     : 'bg-amber-100 text-amber-800'
@@ -6277,7 +6277,7 @@ export default function App() {
                 </button>
               </div>
 
-              <h3 className="text-lg font-extrabold text-slate-900 leading-snug">
+              <h3 className="text-lg font-bold text-slate-900 leading-snug">
                 {noticeData.title}
               </h3>
 
@@ -6288,7 +6288,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleCloseNoticePopup}
-                className={`w-full py-3 rounded-xl text-white text-xs font-extrabold transition ${
+                className={`w-full py-3 rounded-xl text-white text-xs font-bold transition ${
                   noticeData.isImportantPopup
                     ? 'bg-rose-600 hover:bg-rose-700'
                     : 'bg-slate-900 hover:bg-slate-800'
@@ -6306,14 +6306,14 @@ export default function App() {
               <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
                 <Bell className="w-6 h-6" />
               </div>
-              <p className="text-sm font-extrabold text-slate-900">
+              <p className="text-sm font-bold text-slate-900">
                 하단의 종모양을 눌러 알림을 켜주세요
               </p>
               <div className="space-y-2">
                 <button
                   type="button"
                   onClick={handleRegisterPush}
-                  className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold transition"
+                  className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition"
                 >
                   알림 켜기
                 </button>
@@ -6335,7 +6335,7 @@ export default function App() {
               <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
                 <Bell className="w-6 h-6" />
               </div>
-              <p className="text-sm font-extrabold text-slate-900">
+              <p className="text-sm font-bold text-slate-900">
                 이미 알림이 켜져 있습니다
               </p>
               <div className="space-y-2">
@@ -6373,11 +6373,11 @@ export default function App() {
               </div>
 
               <div>
-                <span className="inline-block px-3 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-extrabold mb-1.5">
+                <span className="inline-block px-3 py-0.5 rounded-full bg-rose-500 text-white text-[11px] font-bold mb-1.5">
                   SURPRISE EVENT!
                 </span>
-                <h3 className="text-xl font-black text-slate-900">축하합니다! 깜짝 당첨 🎉</h3>
-                <p className="text-base font-extrabold text-amber-700 mt-1">{luckyEv.prizeName}</p>
+                <h3 className="text-xl font-extrabold text-slate-900">축하합니다! 깜짝 당첨 🎉</h3>
+                <p className="text-base font-bold text-amber-700 mt-1">{luckyEv.prizeName}</p>
               </div>
 
               {!luckyClaimed ? (
@@ -6396,7 +6396,7 @@ export default function App() {
                   />
                   <button
                     type="submit"
-                    className="w-full py-3 rounded-xl bg-amber-500 text-white text-xs font-extrabold hover:bg-amber-600 shadow-sm"
+                    className="w-full py-3 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 shadow-sm"
                   >
                     당첨 명단에 이름 등록하기!
                   </button>
@@ -6426,7 +6426,7 @@ export default function App() {
                 <Lock className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-extrabold text-slate-900 text-base">
+                <h3 className="font-bold text-slate-900 text-base">
                   {pinModalRole === 'admin' && '교사·교역자 전용 인증'}
                   {pinModalRole === 'praise' && '찬양팀 학생 전용 인증'}
                   {(pinModalRole === 'officer' || pinModalRole === 'season') && '교역자·임원 전용 인증'}
@@ -6441,7 +6441,7 @@ export default function App() {
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
                 placeholder={pinModalRole === 'admin' ? '' : '••••'}
-                className={pinModalRole === 'admin' ? 'w-full px-3.5 text-base py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-emerald-500' : 'w-full text-center tracking-[0.5em] text-lg font-extrabold py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-emerald-500'}
+                className={pinModalRole === 'admin' ? 'w-full px-3.5 text-base py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-emerald-500' : 'w-full text-center tracking-[0.5em] text-lg font-bold py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-emerald-500'}
               />
               {pinError && <p className="text-xs text-rose-600 font-semibold">비밀번호가 일치하지 않습니다.</p>}
               <div className="flex gap-2">
@@ -6502,7 +6502,7 @@ export default function App() {
 
               <div className="p-4 space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <h3 className="font-extrabold text-sm text-slate-900">{selectedPhoto.title}</h3>
+                  <h3 className="font-bold text-sm text-slate-900">{selectedPhoto.title}</h3>
                   <span className="text-[11px] text-slate-400">{selectedPhoto.date}</span>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">{selectedPhoto.desc}</p>
