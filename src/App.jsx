@@ -5811,15 +5811,6 @@ export default function App() {
                     </button>
                   </form>
 
-                  <div className="p-4 rounded-2xl bg-white/95 border border-teal-200 space-y-1.5 shadow-2xs">
-                    <div className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-                      <Keyboard className="w-4 h-4 text-teal-600" /> 말씀 타자 게임 본문
-                    </div>
-                    <p className="text-xs text-slate-500 leading-relaxed">
-                      따로 설정하지 않습니다. 매일 들어올 때 보여주는 오늘의 말씀 한 절이 자동으로 타자 본문이 되고, 날짜가 바뀌면 구절도 바뀝니다.
-                    </p>
-                  </div>
-
                   <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 space-y-3 shadow-2xs">
                     <div className="flex items-center justify-between">
                       <div className="text-sm font-bold text-amber-950 flex items-center gap-1.5">
@@ -5938,72 +5929,6 @@ export default function App() {
                       </button>
                     </div>
                   </div>
-
-                  <form onSubmit={handlePhotoUpload} className="p-4 rounded-2xl bg-white/95 border border-white space-y-3">
-                    <div className="text-sm font-bold text-slate-900 flex items-center justify-between">
-                      <span className="flex items-center gap-1.5">
-                        <Camera className="w-4 h-4 text-rose-500" /> 활동 사진첩 올리기 (여러 장 가능)
-                      </span>
-                      {photoFiles.length > 0 && (
-                        <span className="text-[11px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">
-                          {photoFiles.length}장 선택됨
-                        </span>
-                      )}
-                    </div>
-                    <input
-                      type="text"
-                      required
-                      placeholder="행사 제목 (예: 추수감사절 연합예배)"
-                      value={photoTitle}
-                      onChange={(e) => setPhotoTitle(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                    />
-                    <input
-                      type="text"
-                      placeholder="간단한 설명 (선택)"
-                      value={photoDesc}
-                      onChange={(e) => setPhotoDesc(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
-                    />
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      required
-                      onChange={(e) => setPhotoFiles(Array.from(e.target.files || []))}
-                      className="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-rose-50 file:text-rose-700"
-                    />
-                    <button
-                      type="submit"
-                      disabled={isUploading}
-                      className="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold hover:bg-rose-700 disabled:opacity-50"
-                    >
-                      {isUploading ? `사진 ${photoFiles.length}장 업로드 중...` : '사진첩에 등록하기'}
-                    </button>
-
-                    {(publicData.photos || []).length > 0 && (
-                      <div className="pt-2 border-t border-slate-100 space-y-1.5">
-                        <div className="text-[11px] font-bold text-slate-500">등록된 사진첩 앨범 관리</div>
-                        {publicData.photos.map((alb) => (
-                          <div key={alb.id} className="flex items-center justify-between px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200/70">
-                            <div className="min-w-0">
-                              <div className="text-xs font-bold text-slate-800 truncate">{alb.title}</div>
-                              <div className="text-[10px] text-slate-400">
-                                {alb.date} · {(Array.isArray(alb.urls) ? alb.urls.length : 1)}장
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteAlbum(alb.id, alb.title)}
-                              className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold hover:bg-rose-100 shrink-0 ml-2"
-                            >
-                              삭제
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </form>
 
                   <form onSubmit={handlePublishNewQuiz} className="p-4 rounded-2xl bg-white/95 border border-white space-y-3">
                     <div className="flex items-center justify-between">
