@@ -5244,7 +5244,6 @@ export default function App() {
                 >
                   익명으로 올리기
                 </button>
-                <p className="text-[10px] text-slate-400 text-center mt-2">주일 예배 때 몇 개를 골라 함께 기도합니다</p>
               </div>
             </div>
           )}
