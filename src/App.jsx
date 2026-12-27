@@ -3206,6 +3206,10 @@ export default function App() {
 
   const [isEditingOrder, setIsEditingOrder] = useState(false);
   const [isEditingCalendar, setIsEditingCalendar] = useState(false);
+  const [calMonth, setCalMonth] = useState(() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1); });
+  const [calSelected, setCalSelected] = useState(() => getTodayStr());
+  const [examForm, setExamForm] = useState({ school: '', start: '', end: '' });
+  const [youthForm, setYouthForm] = useState({ title: '', start: '', end: '', desc: '' });
 
   const [adminTab, setAdminTab] = useState('attendance');
   const [selectedClassId, setSelectedClassId] = useState(null);
@@ -3931,9 +3935,65 @@ export default function App() {
     });
   };
 
-  const handleCalendarChange = (idx, field, val) => {
-    const updated = publicData.calendar.map((item, i) => (i === idx ? { ...item, [field]: val } : item));
-    syncPublicData({ calendar: updated });
+  // 달력 일정: 기존 주별 카드(1월 3일 형식)도 날짜 일정으로 변환해 함께 보여준다
+  const getCalendarEvents = () => {
+    const now = new Date();
+    const stored = (publicData.calendar || []).map((item, idx) => {
+      if (item.startDate) return { ...item, _idx: idx };
+      const m = String(item.date || '').match(/(\d+)월\s*(\d+)일/);
+      if (!m) return null;
+      let year = now.getFullYear();
+      if (Number(m[1]) < now.getMonth() + 1 - 6) year += 1;
+      if (Number(m[1]) > now.getMonth() + 1 + 6) year -= 1;
+      const d = `${year}-${String(m[1]).padStart(2, '0')}-${String(m[2]).padStart(2, '0')}`;
+      return { id: `legacy-${idx}`, type: 'youth', title: item.title || '', desc: item.desc || '', startDate: d, endDate: d, _idx: idx };
+    }).filter(Boolean);
+    // 매년 고정: 성탄절 바로 전 주일 성탄발표회
+    const fixed = [];
+    [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].forEach((y) => {
+      const christmas = new Date(y, 11, 25);
+      const sundayBefore = new Date(christmas.getTime() - ((christmas.getDay() || 7)) * 86400000);
+      const d = `${y}-12-${String(sundayBefore.getDate()).padStart(2, '0')}`;
+      fixed.push({ id: `fixed-christmas-${y}`, type: 'youth', title: '성탄발표회', desc: '', startDate: d, endDate: d, fixed: true });
+    });
+    fixed.push({ id: 'fixed-retreat-2027', type: 'youth', title: '겨울수련회', desc: '', startDate: '2027-02-12', endDate: '2027-02-14', fixed: true });
+    return [...stored, ...fixed];
+  };
+
+  const saveCalendarEvents = (events) => {
+    syncPublicData({
+      calendar: events.filter((e) => !e.fixed).map(({ _idx, fixed, ...rest }) => rest)
+    });
+  };
+
+  const handleAddExam = (e) => {
+    e.preventDefault();
+    if (!examForm.school.trim() || !examForm.start) { alert('학교 이름과 시작일을 입력해 주세요.'); return; }
+    const events = getCalendarEvents();
+    events.push({
+      id: `exam-${Date.now()}`, type: 'exam', school: examForm.school.trim(),
+      title: `${examForm.school.trim()} 시험기간`, desc: '',
+      startDate: examForm.start, endDate: examForm.end || examForm.start
+    });
+    saveCalendarEvents(events);
+    setExamForm({ school: '', start: '', end: '' });
+  };
+
+  const handleAddYouthEvent = (e) => {
+    e.preventDefault();
+    if (!youthForm.title.trim() || !youthForm.start) { alert('일정 제목과 날짜를 입력해 주세요.'); return; }
+    const events = getCalendarEvents();
+    events.push({
+      id: `youth-${Date.now()}`, type: 'youth', title: youthForm.title.trim(), desc: youthForm.desc.trim(),
+      startDate: youthForm.start, endDate: youthForm.end || youthForm.start
+    });
+    saveCalendarEvents(events);
+    setYouthForm({ title: '', start: '', end: '', desc: '' });
+  };
+
+  const handleDeleteCalendarEvent = (ev) => {
+    if (!window.confirm(`"${ev.title}" 일정을 삭제할까요?`)) return;
+    saveCalendarEvents(getCalendarEvents().filter((e) => e.id !== ev.id));
   };
 
   const setStudentAttendance = (studentId, status) => {
@@ -4996,54 +5056,122 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white/80">
-                <h2 className="text-xl font-bold text-slate-900">이번 달 청소년부</h2>
-                <p className="text-xs text-slate-500 mt-1">주별 특별 프로그램과 예배 일정을 확인하세요.</p>
+              <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-white/80 space-y-3">
+                <div className="flex items-center justify-between">
+                  <button onClick={() => setCalMonth(new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1))} className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">‹</button>
+                  <h2 className="text-lg font-bold text-slate-900">{calMonth.getFullYear()}년 {calMonth.getMonth() + 1}월</h2>
+                  <button onClick={() => setCalMonth(new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1))} className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">›</button>
+                </div>
+                <div className="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400">
+                  <span className="text-rose-500">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span className="text-sky-600">토</span>
+                </div>
+                <div className="grid grid-cols-7 text-center">
+                  {(() => {
+                    const year = calMonth.getFullYear();
+                    const month = calMonth.getMonth();
+                    const firstDay = new Date(year, month, 1).getDay();
+                    const daysInMonth = new Date(year, month + 1, 0).getDate();
+                    const events = getCalendarEvents();
+                    const cells = [];
+                    for (let i = 0; i < firstDay; i++) cells.push(<span key={`empty-${i}`} />);
+                    for (let day = 1; day <= daysInMonth; day++) {
+                      const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                      const dayEvents = events.filter((e) => e.startDate <= dateStr && dateStr <= (e.endDate || e.startDate));
+                      const hasYouth = dayEvents.some((e) => e.type === 'youth');
+                      const hasExam = dayEvents.some((e) => e.type === 'exam');
+                      const isToday = dateStr === getTodayStr();
+                      const isSelected = dateStr === calSelected;
+                      cells.push(
+                        <button
+                          key={dateStr}
+                          onClick={() => setCalSelected(dateStr)}
+                          className={`py-1.5 rounded-xl text-sm transition ${isSelected ? 'bg-slate-900 text-white font-bold' : isToday ? 'bg-emerald-100 font-bold text-emerald-800' : 'text-slate-700'}`}
+                        >
+                          {day}
+                          <span className="flex justify-center gap-0.5 h-1.5 mt-0.5">
+                            {hasYouth && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
+                            {hasExam && <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />}
+                          </span>
+                        </button>
+                      );
+                    }
+                    return cells;
+                  })()}
+                </div>
+                <div className="flex gap-4 text-[11px] text-slate-500">
+                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" /> 청소년부</span>
+                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" /> 시험기간</span>
+                </div>
               </div>
 
-              <div className="space-y-3">
-                {publicData.calendar.map((item, idx) => (
-                  <div key={idx} className="p-4 rounded-2xl bg-white/95 backdrop-blur-md border border-white/80 space-y-2 shadow-2xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800">
-                        {item.week}
-                      </span>
-                      {isEditingCalendar ? (
-                        <input
-                          type="text"
-                          value={item.date}
-                          onChange={(e) => handleCalendarChange(idx, 'date', e.target.value)}
-                          className="text-xs font-bold px-2 py-1 rounded border border-slate-300 bg-white w-24 text-right"
-                        />
-                      ) : (
-                        <span className="text-xs font-semibold text-slate-400">{item.date}</span>
-                      )}
-                    </div>
+              <div className="bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-white/80 space-y-2">
+                <div className="text-sm font-bold text-slate-900">
+                  {Number(calSelected.slice(5, 7))}월 {Number(calSelected.slice(8, 10))}일
+                </div>
+                {getCalendarEvents().filter((e) => e.startDate <= calSelected && calSelected <= (e.endDate || e.startDate)).length === 0 ? (
+                  <p className="text-xs text-slate-400">이 날은 일정이 없어요.</p>
+                ) : (
+                  getCalendarEvents()
+                    .filter((e) => e.startDate <= calSelected && calSelected <= (e.endDate || e.startDate))
+                    .map((ev) => (
+                      <div key={ev.id} className="flex items-start justify-between gap-2 py-1">
+                        <div>
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full mr-1.5 ${ev.type === 'exam' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                            {ev.type === 'exam' ? '시험기간' : '청소년부'}
+                          </span>
+                          <span className="text-sm font-bold text-slate-800">{ev.title}</span>
+                          {ev.desc && <div className="text-xs text-slate-500 mt-0.5">{ev.desc}</div>}
+                          {ev.endDate && ev.endDate !== ev.startDate && (
+                            <div className="text-[11px] text-slate-400 mt-0.5">{ev.startDate} ~ {ev.endDate}</div>
+                          )}
+                        </div>
+                        {!ev.fixed && (authRoles.admin || (ev.type === 'youth' && authRoles.officer)) && (
+                          <button onClick={() => handleDeleteCalendarEvent(ev)} className="text-[11px] text-rose-500 font-bold px-2 py-1 shrink-0">삭제</button>
+                        )}
+                      </div>
+                    ))
+                )}
+              </div>
 
-                    {isEditingCalendar ? (
-                      <>
-                        <input
-                          type="text"
-                          value={item.title}
-                          onChange={(e) => handleCalendarChange(idx, 'title', e.target.value)}
-                          className="w-full text-sm font-bold px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
-                        />
-                        <input
-                          type="text"
-                          value={item.desc}
-                          onChange={(e) => handleCalendarChange(idx, 'desc', e.target.value)}
-                          className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"
-                        />
-                      </>
-                    ) : (
-                      <>
-                        <div className="font-bold text-slate-900 text-sm">{item.title}</div>
-                        <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
-                      </>
-                    )}
+              <form onSubmit={handleAddExam} className="bg-amber-50 border border-amber-200 p-4 rounded-2xl space-y-2.5">
+                <div className="text-sm font-bold text-slate-900">우리 학교 시험기간 알려주기</div>
+                <input
+                  type="text" required placeholder="학교 이름 (예: 온양중학교)"
+                  value={examForm.school}
+                  onChange={(e) => setExamForm({ ...examForm, school: e.target.value })}
+                  className="w-full px-3 py-2.5 rounded-xl border border-amber-300 bg-white text-sm"
+                />
+                <div className="flex items-center gap-2">
+                  <input type="date" required value={examForm.start} onChange={(e) => setExamForm({ ...examForm, start: e.target.value })} className="flex-1 min-w-0 px-2 py-2.5 rounded-xl border border-amber-300 bg-white text-xs" />
+                  <span className="text-slate-400 text-xs">~</span>
+                  <input type="date" value={examForm.end} onChange={(e) => setExamForm({ ...examForm, end: e.target.value })} className="flex-1 min-w-0 px-2 py-2.5 rounded-xl border border-amber-300 bg-white text-xs" />
+                </div>
+                <button type="submit" className="w-full py-2.5 rounded-xl bg-amber-500 text-white text-sm font-bold hover:bg-amber-600">시험기간 등록</button>
+              </form>
+
+              {isEditingCalendar && (
+                <form onSubmit={handleAddYouthEvent} className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl space-y-2.5">
+                  <div className="text-sm font-bold text-slate-900">청소년부 일정 추가</div>
+                  <input
+                    type="text" required placeholder="일정 제목"
+                    value={youthForm.title}
+                    onChange={(e) => setYouthForm({ ...youthForm, title: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl border border-emerald-300 bg-white text-sm"
+                  />
+                  <input
+                    type="text" placeholder="설명 (선택)"
+                    value={youthForm.desc}
+                    onChange={(e) => setYouthForm({ ...youthForm, desc: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl border border-emerald-300 bg-white text-sm"
+                  />
+                  <div className="flex items-center gap-2">
+                    <input type="date" required value={youthForm.start} onChange={(e) => setYouthForm({ ...youthForm, start: e.target.value })} className="flex-1 min-w-0 px-2 py-2.5 rounded-xl border border-emerald-300 bg-white text-xs" />
+                    <span className="text-slate-400 text-xs">~</span>
+                    <input type="date" value={youthForm.end} onChange={(e) => setYouthForm({ ...youthForm, end: e.target.value })} className="flex-1 min-w-0 px-2 py-2.5 rounded-xl border border-emerald-300 bg-white text-xs" />
                   </div>
-                ))}
-              </div>
+                  <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700">일정 등록</button>
+                </form>
+              )}
             </div>
           )}
 
