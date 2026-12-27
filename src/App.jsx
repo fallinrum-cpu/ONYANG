@@ -3451,7 +3451,10 @@ export default function App() {
           let orderData = raw.worshipOrder ?? INITIAL_PUBLIC_DATA.worshipOrder;
           const currentWeekKey = getMondayWeekKey();
 
-          if (orderData.weekKey && orderData.weekKey !== currentWeekKey) {
+          // 주가 앞으로 넘어갈 때만 승격한다. 날짜가 뒤처진 기기가 옛 주로 되돌리며 지우는 것을 막는다.
+          if (orderData.weekKey && currentWeekKey > orderData.weekKey) {
+            const nextIsEmpty = !orderData.nextWeek?.prayer || orderData.nextWeek.prayer.includes('미정');
+            const thisIsFilled = orderData.thisWeek?.prayer && !orderData.thisWeek.prayer.includes('미정');
             const promotedOrder = {
               weekKey: currentWeekKey,
               history: [
@@ -3463,12 +3466,15 @@ export default function App() {
                 },
                 ...(orderData.history || [])
               ].slice(0, 52),
-              thisWeek: {
-                date: '이번 주일',
-                prayer: orderData.nextWeek?.prayer || '미정',
-                scripture: orderData.nextWeek?.scripture || '미정',
-                passage: orderData.nextWeek?.passage || '주일 예배 본문'
-              },
+              // 다음 주가 비어 있으면 입력해 둔 이번 주 섬김이를 지우지 않고 그대로 둔다
+              thisWeek: nextIsEmpty && thisIsFilled
+                ? { ...orderData.thisWeek, date: '이번 주일' }
+                : {
+                    date: '이번 주일',
+                    prayer: orderData.nextWeek?.prayer || '미정',
+                    scripture: orderData.nextWeek?.scripture || '미정',
+                    passage: orderData.nextWeek?.passage || '주일 예배 본문'
+                  },
               nextWeek: {
                 date: '다음 주일',
                 prayer: '미정 (입력 필요)',
