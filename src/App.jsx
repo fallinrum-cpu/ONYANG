@@ -3209,6 +3209,7 @@ export default function App() {
   const [calMonth, setCalMonth] = useState(() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), 1); });
   const [calSelected, setCalSelected] = useState(() => getTodayStr());
   const [examForm, setExamForm] = useState({ school: '', start: '', end: '' });
+  const [showExamPopup, setShowExamPopup] = useState(false);
   const [youthForm, setYouthForm] = useState({ title: '', start: '', end: '', desc: '' });
 
   const [adminTab, setAdminTab] = useState('attendance');
@@ -3977,6 +3978,7 @@ export default function App() {
     });
     saveCalendarEvents(events);
     setExamForm({ school: '', start: '', end: '' });
+    setShowExamPopup(false);
   };
 
   const handleAddYouthEvent = (e) => {
@@ -5098,9 +5100,17 @@ export default function App() {
                     return cells;
                   })()}
                 </div>
-                <div className="flex gap-4 text-[11px] text-slate-500">
-                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" /> 청소년부</span>
-                  <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" /> 시험기간</span>
+                <div className="flex items-center justify-between">
+                  <div className="flex gap-4 text-[11px] text-slate-500">
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" /> 청소년부</span>
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" /> 시험기간</span>
+                  </div>
+                  <button
+                    onClick={() => setShowExamPopup(true)}
+                    className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 hover:bg-amber-200"
+                  >
+                    + 시험기간 입력
+                  </button>
                 </div>
               </div>
 
@@ -5133,21 +5143,33 @@ export default function App() {
                 )}
               </div>
 
-              <form onSubmit={handleAddExam} className="bg-amber-50 border border-amber-200 p-4 rounded-2xl space-y-2.5">
-                <div className="text-sm font-bold text-slate-900">우리 학교 시험기간 알려주기</div>
-                <input
-                  type="text" required placeholder="학교 이름 (예: 온양중학교)"
-                  value={examForm.school}
-                  onChange={(e) => setExamForm({ ...examForm, school: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-amber-300 bg-white text-sm"
-                />
-                <div className="flex items-center gap-2">
-                  <input type="date" required value={examForm.start} onChange={(e) => setExamForm({ ...examForm, start: e.target.value })} className="flex-1 min-w-0 px-2 py-2.5 rounded-xl border border-amber-300 bg-white text-xs" />
-                  <span className="text-slate-400 text-xs">~</span>
-                  <input type="date" value={examForm.end} onChange={(e) => setExamForm({ ...examForm, end: e.target.value })} className="flex-1 min-w-0 px-2 py-2.5 rounded-xl border border-amber-300 bg-white text-xs" />
+
+              {showExamPopup && (
+                <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4" onClick={() => setShowExamPopup(false)}>
+                  <form
+                    onSubmit={handleAddExam}
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-full max-w-sm bg-white rounded-3xl p-5 space-y-3 shadow-xl"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="text-base font-bold text-slate-900">우리 학교 시험기간</div>
+                      <button type="button" onClick={() => setShowExamPopup(false)} className="w-7 h-7 rounded-full bg-slate-100 text-slate-500 font-bold">×</button>
+                    </div>
+                    <input
+                      type="text" required placeholder="학교 이름 (예: 온양중학교)"
+                      value={examForm.school}
+                      onChange={(e) => setExamForm({ ...examForm, school: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm"
+                    />
+                    <div className="flex items-center gap-2">
+                      <input type="date" required value={examForm.start} onChange={(e) => setExamForm({ ...examForm, start: e.target.value })} className="flex-1 min-w-0 px-2 py-2.5 rounded-xl border border-slate-300 bg-white text-xs" />
+                      <span className="text-slate-400 text-xs">~</span>
+                      <input type="date" value={examForm.end} onChange={(e) => setExamForm({ ...examForm, end: e.target.value })} className="flex-1 min-w-0 px-2 py-2.5 rounded-xl border border-slate-300 bg-white text-xs" />
+                    </div>
+                    <button type="submit" className="w-full py-3 rounded-xl bg-amber-500 text-white text-sm font-bold hover:bg-amber-600">시험기간 등록</button>
+                  </form>
                 </div>
-                <button type="submit" className="w-full py-2.5 rounded-xl bg-amber-500 text-white text-sm font-bold hover:bg-amber-600">시험기간 등록</button>
-              </form>
+              )}
 
               {isEditingCalendar && (
                 <form onSubmit={handleAddYouthEvent} className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl space-y-2.5">
