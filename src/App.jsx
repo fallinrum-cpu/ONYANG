@@ -53,6 +53,7 @@ const CLASS_SEQUENTIAL_ORDER = ['m1', 'm2', 'm3', 'h1', 'h2', 'h3'];
 const SEASONS = {
   creation: {
     name: '창조절',
+    colorName: '초록',
     bannerGradient: 'from-emerald-600 via-teal-600 to-green-700',
     pageBg: 'from-emerald-50/90 via-teal-50/40 to-slate-50',
     outerBg: 'bg-emerald-50/50',
@@ -64,6 +65,7 @@ const SEASONS = {
   },
   advent: {
     name: '대림절',
+    colorName: '보라',
     bannerGradient: 'from-purple-700 via-indigo-700 to-violet-800',
     pageBg: 'from-purple-100/80 via-indigo-50/50 to-slate-50',
     outerBg: 'bg-purple-50/60',
@@ -75,46 +77,50 @@ const SEASONS = {
   },
   christmas: {
     name: '성탄절',
-    bannerGradient: 'from-rose-600 via-red-600 to-red-700',
-    pageBg: 'from-rose-100/85 via-red-50/55 to-amber-50/40',
-    outerBg: 'bg-rose-50/60',
-    badgeBg: 'bg-red-950/35 text-rose-50 border-amber-200/50',
-    accentText: 'text-red-600',
-    accentBg: 'bg-red-600',
-    softBg: 'bg-red-50',
+    colorName: '흰색',
+    bannerGradient: 'from-amber-500 via-yellow-600 to-amber-700',
+    pageBg: 'from-amber-50/90 via-yellow-50/50 to-white',
+    outerBg: 'bg-amber-50/60',
+    badgeBg: 'bg-amber-950/30 text-amber-50 border-amber-200/50',
+    accentText: 'text-amber-700',
+    accentBg: 'bg-amber-600',
+    softBg: 'bg-amber-50',
     effect: 'snow'
   },
   epiphany: {
     name: '주현절',
-    bannerGradient: 'from-teal-600 via-cyan-600 to-sky-700',
-    pageBg: 'from-teal-50/90 via-cyan-50/40 to-slate-50',
-    outerBg: 'bg-teal-50/50',
-    badgeBg: 'bg-teal-950/30 text-teal-50 border-teal-200/40',
-    accentText: 'text-teal-700',
-    accentBg: 'bg-teal-600',
-    softBg: 'bg-teal-50',
+    colorName: '흰색',
+    bannerGradient: 'from-slate-500 via-slate-600 to-slate-700',
+    pageBg: 'from-slate-100/90 via-slate-50/50 to-white',
+    outerBg: 'bg-slate-100/60',
+    badgeBg: 'bg-slate-950/30 text-slate-50 border-slate-200/40',
+    accentText: 'text-slate-600',
+    accentBg: 'bg-slate-500',
+    softBg: 'bg-slate-100',
     effect: null
   },
   lent: {
     name: '사순절',
-    bannerGradient: 'from-fuchsia-800 via-purple-800 to-slate-800',
-    pageBg: 'from-fuchsia-50/80 via-purple-50/40 to-slate-50',
-    outerBg: 'bg-fuchsia-50/40',
-    badgeBg: 'bg-fuchsia-950/35 text-fuchsia-100 border-fuchsia-200/40',
-    accentText: 'text-fuchsia-800',
-    accentBg: 'bg-fuchsia-800',
-    softBg: 'bg-fuchsia-50',
+    colorName: '보라',
+    bannerGradient: 'from-purple-900 via-violet-900 to-slate-900',
+    pageBg: 'from-purple-50/80 via-violet-50/40 to-slate-50',
+    outerBg: 'bg-purple-50/40',
+    badgeBg: 'bg-purple-950/35 text-purple-100 border-purple-200/40',
+    accentText: 'text-purple-900',
+    accentBg: 'bg-purple-900',
+    softBg: 'bg-purple-50',
     effect: null
   },
   pentecost: {
     name: '성령강림절',
-    bannerGradient: 'from-orange-600 via-red-600 to-rose-700',
-    pageBg: 'from-orange-50/90 via-rose-50/40 to-slate-50',
-    outerBg: 'bg-orange-50/50',
-    badgeBg: 'bg-orange-950/30 text-orange-50 border-orange-200/40',
-    accentText: 'text-orange-700',
-    accentBg: 'bg-orange-600',
-    softBg: 'bg-orange-50',
+    colorName: '빨강',
+    bannerGradient: 'from-red-600 via-rose-600 to-red-700',
+    pageBg: 'from-red-50/90 via-rose-50/40 to-slate-50',
+    outerBg: 'bg-red-50/50',
+    badgeBg: 'bg-red-950/30 text-red-50 border-red-200/40',
+    accentText: 'text-red-700',
+    accentBg: 'bg-red-600',
+    softBg: 'bg-red-50',
     effect: 'dove'
   }
 };
@@ -4491,7 +4497,7 @@ export default function App() {
                     title={canChangeSeason ? "클릭하여 교회력 절기 변경" : "교역자·교사·임원 전용 절기 설정"}
                     className={`text-[11px] font-bold px-3 py-1 rounded-full border backdrop-blur-xs transition ${currentSeason.badgeBg}`}
                   >
-                    {currentSeason.name}
+                    {currentSeason.name} · {currentSeason.colorName}
                   </button>
                 </div>
 
