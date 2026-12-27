@@ -400,6 +400,32 @@ const getAutoSeasonKey = (now = new Date()) => {
   return 'epiphany';
 };
 
+// 절기 배지 문구: "성탄절 첫째주일"처럼 절기 시작 후 몇째 주일인지 표시
+const getSeasonWeekLabel = (seasonKey, now = new Date()) => {
+  const name = SEASONS[seasonKey]?.name || '';
+  const y = now.getFullYear();
+  const today = new Date(y, now.getMonth(), now.getDate());
+  const easter = getEasterSunday(y);
+  const christmas = new Date(y, 11, 25);
+  const sep1 = new Date(y, 8, 1);
+  const starts = {
+    advent: new Date(christmas.getTime() - (((christmas.getDay() + 6) % 7) + 22) * 86400000),
+    christmas: today.getMonth() === 0 ? new Date(y - 1, 11, 25) : christmas,
+    epiphany: new Date(y, 0, 6),
+    lent: new Date(easter.getTime() - 46 * 86400000),
+    pentecost: easter,
+    creation: new Date(y, 8, 1 + ((7 - sep1.getDay()) % 7)),
+  };
+  const start = starts[seasonKey];
+  if (!start) return name;
+  // 절기 첫 주일 = 시작일 이후 첫 일요일 (시작일이 일요일이면 그날)
+  const firstSunday = new Date(start.getTime() + ((7 - start.getDay()) % 7) * 86400000);
+  if (today < firstSunday) return name;
+  const week = Math.floor((today - firstSunday) / (7 * 86400000)) + 1;
+  const ordinals = ['첫째', '둘째', '셋째', '넷째', '다섯째', '여섯째', '일곱째', '여덟째', '아홉째', '열째', '열한째', '열두째', '열셋째'];
+  return `${name} ${ordinals[week - 1] || week + '째'}주일`;
+};
+
 const getSeasonalVerse = (now) => {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const dayMs = 1000 * 60 * 60 * 24;
@@ -3615,7 +3641,19 @@ export default function App() {
 
   const autoSeasonKey = getAutoSeasonKey();
   const currentSeasonKey = publicData.seasonOverride || autoSeasonKey;
-  const currentSeason = SEASONS[currentSeasonKey] || SEASONS.creation;
+  // 2026년까지는 성탄절 빨강 테마 유지, 2027년 1월부터 전례색(흰색·금색) 적용
+  const CHRISTMAS_RED_2026 = {
+    bannerGradient: 'from-rose-600 via-red-600 to-red-700',
+    pageBg: 'from-rose-100/85 via-red-50/55 to-amber-50/40',
+    outerBg: 'bg-rose-50/60',
+    badgeBg: 'bg-red-950/35 text-rose-50 border-amber-200/50',
+    accentText: 'text-red-600',
+    accentBg: 'bg-red-600',
+    softBg: 'bg-red-50',
+  };
+  const currentSeason = currentSeasonKey === 'christmas' && new Date() < new Date(2027, 0, 1)
+    ? { ...SEASONS.christmas, ...CHRISTMAS_RED_2026 }
+    : SEASONS[currentSeasonKey] || SEASONS.creation;
   const canChangeSeason = authRoles.admin || authRoles.officer;
 
   const handleSeasonClick = () => {
@@ -4497,7 +4535,7 @@ export default function App() {
                     title={canChangeSeason ? "클릭하여 교회력 절기 변경" : "교역자·교사·임원 전용 절기 설정"}
                     className={`text-[11px] font-bold px-3 py-1 rounded-full border backdrop-blur-xs transition ${currentSeason.badgeBg}`}
                   >
-                    {currentSeason.name} · {currentSeason.colorName}
+                    {getSeasonWeekLabel(currentSeasonKey)}
                   </button>
                 </div>
 
