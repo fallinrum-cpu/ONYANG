@@ -5390,14 +5390,26 @@ export default function App() {
                       <span className="text-[10px] text-slate-400">
                         익명 · {new Date(item.createdAt).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}
                       </span>
-                      {authRoles.admin && (
+                      <div className="flex items-center gap-1">
+                        {authRoles.admin && (
+                          <button
+                            onClick={() => handleDeletePrayer(item.id)}
+                            className="text-[11px] text-rose-500 font-bold px-2 py-1"
+                          >
+                            삭제
+                          </button>
+                        )}
                         <button
-                          onClick={() => handleDeletePrayer(item.id)}
-                          className="text-[11px] text-rose-500 font-bold px-2 py-1"
+                          onClick={() => handleTogglePray(item.id)}
+                          aria-label="하트"
+                          className={`flex items-center gap-1 text-sm font-bold px-2 py-1 transition active:scale-125 ${
+                            prayedIds.includes(item.id) ? 'text-rose-500' : 'text-slate-300'
+                          }`}
                         >
-                          삭제
+                          <span className="text-base leading-none">{prayedIds.includes(item.id) ? '♥' : '♡'}</span>
+                          {(item.prayCount || 0) > 0 && <span className="text-[11px] text-slate-500">{item.prayCount}</span>}
                         </button>
-                      )}
+                      </div>
                     </div>
                   </div>
                 ))
