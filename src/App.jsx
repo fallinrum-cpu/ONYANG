@@ -3173,6 +3173,7 @@ export default function App() {
   const [selectedDate, setSelectedDate] = useState(getLatestSundayStr());
 
   const [newFriendName, setNewFriendName] = useState('');
+  const [newFriendClassId, setNewFriendClassId] = useState('m1');
   const [newStudent, setNewStudent] = useState({ name: '', birth: '', phone: '', school: '', parentName: '', parentPhone: '' });
   const [editingStudentId, setEditingStudentId] = useState(null);
   const [editStudentForm, setEditStudentForm] = useState({ name: '', birth: '', phone: '', school: '', parentName: '', parentPhone: '', isLongAbsent: false });
@@ -3897,8 +3898,9 @@ export default function App() {
 
   const handleAddNewFriend = (e) => {
     e.preventDefault();
-    if (!newFriendName.trim() || !selectedClassId) return;
-    const targetClass = privateData.classes[selectedClassId];
+    const classId = selectedClassId || newFriendClassId;
+    if (!newFriendName.trim() || !classId) return;
+    const targetClass = privateData.classes[classId];
     const added = {
       id: 'stu_' + Date.now(),
       name: newFriendName.trim(),
@@ -3909,7 +3911,7 @@ export default function App() {
     syncPrivateData({
       classes: {
         ...privateData.classes,
-        [selectedClassId]: { ...targetClass, students: [...targetClass.students, added] }
+        [classId]: { ...targetClass, students: [...targetClass.students, added] }
       },
       attendanceRecords: {
         ...privateData.attendanceRecords,
@@ -5359,6 +5361,40 @@ export default function App() {
                           </div>
                         </div>
                       </div>
+
+                      <form onSubmit={handleAddNewFriend} className="p-4 rounded-2xl bg-sky-50 border-2 border-sky-300 space-y-2.5">
+                        <div className="text-sm font-bold text-sky-900">새친구가 왔어요</div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {CLASS_DISPLAY_ORDER.map((classId) => (
+                            <button
+                              key={classId}
+                              type="button"
+                              onClick={() => setNewFriendClassId(classId)}
+                              className={`px-3 py-1.5 rounded-full text-xs font-bold border transition ${
+                                newFriendClassId === classId
+                                  ? 'bg-sky-600 text-white border-sky-600'
+                                  : 'bg-white text-slate-600 border-sky-200'
+                              }`}
+                            >
+                              {privateData.classes[classId]?.grade || classId}
+                            </button>
+                          ))}
+                        </div>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            required
+                            placeholder="새친구 이름"
+                            value={newFriendName}
+                            onChange={(e) => setNewFriendName(e.target.value)}
+                            className="flex-1 px-3 py-2.5 rounded-xl border border-sky-300 text-sm bg-white"
+                          />
+                          <button type="submit" className="px-4 py-2.5 rounded-xl bg-sky-600 text-white text-sm font-bold hover:bg-sky-700">
+                            + 추가
+                          </button>
+                        </div>
+                        <p className="text-[11px] text-sky-700">학년 고르고 이름만 넣으면 그 학년 명단에 새친구로 등록되고 오늘 출석으로 체크됩니다. 그 주만 나오고 안 오면 명단관리에서 삭제하면 됩니다.</p>
+                      </form>
                     </>
                   )}
 
@@ -5495,23 +5531,6 @@ export default function App() {
                     })}
                   </div>
 
-                  <form onSubmit={handleAddNewFriend} className="p-4 rounded-2xl bg-sky-50 border border-sky-200 space-y-2.5">
-                    <div className="text-xs font-bold text-sky-900">새친구가 왔어요</div>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        required
-                        placeholder="새친구 이름"
-                        value={newFriendName}
-                        onChange={(e) => setNewFriendName(e.target.value)}
-                        className="flex-1 px-3 py-2 rounded-xl border border-sky-300 text-xs bg-white"
-                      />
-                      <button type="submit" className="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-700">
-                        + 새친구 추가
-                      </button>
-                    </div>
-                    <p className="text-[11px] text-sky-700">이름만 넣으면 명단에 새친구로 등록되고 오늘 출석으로 체크됩니다.</p>
-                  </form>
                 </div>
               )}
 
