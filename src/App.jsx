@@ -3449,6 +3449,15 @@ export default function App() {
           if (orderData.weekKey && orderData.weekKey !== currentWeekKey) {
             const promotedOrder = {
               weekKey: currentWeekKey,
+              history: [
+                {
+                  weekKey: orderData.weekKey,
+                  prayer: orderData.thisWeek?.prayer || '',
+                  scripture: orderData.thisWeek?.scripture || '',
+                  passage: orderData.thisWeek?.passage || ''
+                },
+                ...(orderData.history || [])
+              ].slice(0, 52),
               thisWeek: {
                 date: '이번 주일',
                 prayer: orderData.nextWeek?.prayer || '미정',
