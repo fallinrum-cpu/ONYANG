@@ -3197,6 +3197,7 @@ export default function App() {
   const [quizStudentName, setQuizStudentName] = useState(() => getMyName());
   const [quizStreak, setQuizStreak] = useState(() => getQuizStreak());
   const [prayerText, setPrayerText] = useState('');
+  const [messageText, setMessageText] = useState('');
   const [prayedIds, setPrayedIds] = useState(() => {
     try { return JSON.parse(localStorage.getItem('onyang_prayed_ids') || '[]'); } catch (_) { return []; }
   });
@@ -4089,12 +4090,27 @@ export default function App() {
     if (!text) { alert('기도제목을 입력해 주세요.'); return; }
     const item = {
       id: Date.now(),
+      kind: 'prayer',
       text: text.slice(0, 200),
       createdAt: Date.now(),
       prayCount: 0,
     };
-    syncPublicData({ prayerRequests: [item, ...(publicData.prayerRequests || [])].slice(0, 100) });
+    syncPublicData({ prayerRequests: [item, ...(publicData.prayerRequests || [])].slice(0, 200) });
     setPrayerText('');
+  };
+
+  const handleAddMessage = () => {
+    const text = messageText.trim();
+    if (!text) { alert('하고 싶은 말을 입력해 주세요.'); return; }
+    const item = {
+      id: Date.now(),
+      kind: 'message',
+      text: text.slice(0, 100),
+      createdAt: Date.now(),
+      prayCount: 0,
+    };
+    syncPublicData({ prayerRequests: [item, ...(publicData.prayerRequests || [])].slice(0, 200) });
+    setMessageText('');
   };
 
   const handleTogglePray = (id) => {
@@ -4109,7 +4125,7 @@ export default function App() {
   };
 
   const handleDeletePrayer = (id) => {
-    if (!window.confirm('이 기도제목을 삭제할까요?')) return;
+    if (!window.confirm('이 글을 삭제할까요?')) return;
     syncPublicData({ prayerRequests: (publicData.prayerRequests || []).filter((item) => item.id !== id) });
   };
 
@@ -4577,17 +4593,27 @@ export default function App() {
                 </div>
               </div>
 
-              <div
-                onClick={() => setActiveTab('prayer')}
-                className="cursor-pointer rounded-2xl bg-white/95 border border-slate-200/70 p-4 shadow-2xs hover:shadow-md transition flex items-center justify-between"
-              >
-                <div>
+              <div className="grid grid-cols-2 gap-3">
+                <div
+                  onClick={() => setActiveTab('prayer')}
+                  className="cursor-pointer rounded-2xl bg-white/95 border border-slate-200/70 p-4 shadow-2xs hover:shadow-md transition"
+                >
                   <div className="text-sm font-bold text-slate-800">함께 기도해요</div>
                   <div className="text-[11px] text-slate-500 mt-0.5">
-                    익명으로 나누고, 함께 기도해요{(publicData.prayerRequests || []).length > 0 ? ` · ${(publicData.prayerRequests || []).length}개 올라왔어요` : ''}
+                    기도제목 {(publicData.prayerRequests || []).filter((i) => i.kind !== 'message').length}개
                   </div>
+                  <span className={`inline-block mt-2.5 text-xs ${currentSeason.softBg} ${currentSeason.accentText} px-3 py-1.5 rounded-full font-bold`}>기도제목 남기기</span>
                 </div>
-                <span className={`text-xs ${currentSeason.softBg} ${currentSeason.accentText} px-3 py-1.5 rounded-full font-bold shrink-0`}>기도하기 →</span>
+                <div
+                  onClick={() => setActiveTab('message')}
+                  className="cursor-pointer rounded-2xl bg-white/95 border border-slate-200/70 p-4 shadow-2xs hover:shadow-md transition"
+                >
+                  <div className="text-sm font-bold text-slate-800">하고 싶은 말</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">
+                    한마디 {(publicData.prayerRequests || []).filter((i) => i.kind === 'message').length}개
+                  </div>
+                  <span className="inline-block mt-2.5 text-xs bg-sky-100 text-sky-700 px-3 py-1.5 rounded-full font-bold">한마디 남기기</span>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -5234,12 +5260,12 @@ export default function App() {
                 <p className="text-[11px] text-white/85 mt-1">이름은 보이지 않아요. 함께 기도해요 버튼으로 마음을 전해요.</p>
               </div>
 
-              {(publicData.prayerRequests || []).length === 0 ? (
+              {(publicData.prayerRequests || []).filter((i) => i.kind !== 'message').length === 0 ? (
                 <div className="p-6 rounded-2xl bg-white/90 border border-white/80 text-center text-sm text-slate-500">
                   아직 올라온 기도제목이 없어요.<br />첫 기도제목을 남겨 보세요.
                 </div>
               ) : (
-                (publicData.prayerRequests || []).map((item) => (
+                (publicData.prayerRequests || []).filter((i) => i.kind !== 'message').map((item) => (
                   <div key={item.id} className="p-4 rounded-2xl bg-white/95 border border-white/80 shadow-2xs">
                     <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap">
                       {item.text}
@@ -5286,6 +5312,65 @@ export default function App() {
                 <button
                   onClick={handleAddPrayer}
                   className="w-full mt-2 py-3 rounded-xl bg-violet-700 text-white text-sm font-bold hover:bg-violet-800 transition"
+                >
+                  익명으로 올리기
+                </button>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'message' && (
+            <div className="space-y-3">
+              <button
+                onClick={handleGoBack}
+                aria-label="뒤로 가기"
+                className="w-8 h-8 rounded-full bg-white/90 text-slate-700 flex items-center justify-center shadow-2xs hover:bg-white transition"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <div className="p-4 rounded-2xl bg-sky-600 text-white">
+                <div className="text-[11px] text-white/80 font-semibold">익명으로 남기는</div>
+                <h2 className="text-lg font-bold mt-0.5">하고 싶은 말</h2>
+                <p className="text-[11px] text-white/85 mt-1">이름은 보이지 않아요. 가볍게 한마디 남겨 보세요.</p>
+              </div>
+
+              {(publicData.prayerRequests || []).filter((i) => i.kind === 'message').length === 0 ? (
+                <div className="p-6 rounded-2xl bg-white/90 border border-white/80 text-center text-sm text-slate-500">
+                  아직 올라온 한마디가 없어요.<br />첫 한마디를 남겨 보세요.
+                </div>
+              ) : (
+                (publicData.prayerRequests || []).filter((i) => i.kind === 'message').map((item) => (
+                  <div key={item.id} className="p-4 rounded-2xl bg-white/95 border border-white/80 shadow-2xs">
+                    <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap">{item.text}</p>
+                    <div className="flex items-center justify-between mt-2">
+                      <span className="text-[10px] text-slate-400">
+                        익명 · {new Date(item.createdAt).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}
+                      </span>
+                      {authRoles.admin && (
+                        <button
+                          onClick={() => handleDeletePrayer(item.id)}
+                          className="text-[11px] text-rose-500 font-bold px-2 py-1"
+                        >
+                          삭제
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+
+              <div className="p-4 rounded-2xl bg-white/95 border border-white/80 shadow-2xs">
+                <label className="block text-xs font-bold text-slate-700 mb-2">하고 싶은 말 남기기 (익명)</label>
+                <textarea
+                  value={messageText}
+                  onChange={(e) => setMessageText(e.target.value.slice(0, 100))}
+                  placeholder="하고 싶은 말을 적어 보세요. 이름은 보이지 않아요"
+                  rows={2}
+                  className="w-full border border-slate-200 rounded-xl p-3 text-sm outline-none focus:border-sky-400 resize-none"
+                />
+                <button
+                  onClick={handleAddMessage}
+                  className="w-full mt-2 py-3 rounded-xl bg-sky-600 text-white text-sm font-bold hover:bg-sky-700 transition"
                 >
                   익명으로 올리기
                 </button>
