@@ -3964,6 +3964,60 @@ export default function App() {
       fixed.push({ id: `fixed-christmas-${y}`, type: 'youth', title: '성탄발표회', desc: '', startDate: d, endDate: d, fixed: true });
     });
     fixed.push({ id: 'fixed-retreat-2027', type: 'youth', title: '겨울수련회', desc: '', startDate: '2027-02-12', endDate: '2027-02-14', fixed: true });
+
+    // 대한민국 공휴일 (고정일 + 음력 명절 + 대체공휴일)
+    const LUNAR_HOLIDAYS = {
+      2026: { seollal: '2026-02-17', buddha: '2026-05-24', chuseok: '2026-09-25' },
+      2027: { seollal: '2027-02-07', buddha: '2027-05-13', chuseok: '2027-09-15' }
+    };
+    const fmtDate = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].forEach((y) => {
+      const holidays = [
+        { date: `${y}-01-01`, title: '신정', substitute: false },
+        { date: `${y}-03-01`, title: '삼일절', substitute: true },
+        { date: `${y}-05-01`, title: '노동절', substitute: true },
+        { date: `${y}-05-05`, title: '어린이날', substitute: true },
+        { date: `${y}-06-06`, title: '현충일', substitute: false },
+        { date: `${y}-07-17`, title: '제헌절', substitute: true },
+        { date: `${y}-08-15`, title: '광복절', substitute: true },
+        { date: `${y}-10-03`, title: '개천절', substitute: true },
+        { date: `${y}-10-09`, title: '한글날', substitute: true },
+        { date: `${y}-12-25`, title: '성탄절', substitute: true }
+      ];
+      const lunar = LUNAR_HOLIDAYS[y];
+      if (lunar) {
+        const addDays = (dateStr, days) => {
+          const [yy, mm, dd] = dateStr.split('-').map(Number);
+          return fmtDate(new Date(yy, mm - 1, dd + days));
+        };
+        holidays.push(
+          { date: addDays(lunar.seollal, -1), title: '설날 연휴', substitute: 'sundayOnly', group: 'seollal' },
+          { date: lunar.seollal, title: '설날', substitute: 'sundayOnly', group: 'seollal' },
+          { date: addDays(lunar.seollal, 1), title: '설날 연휴', substitute: 'sundayOnly', group: 'seollal' },
+          { date: lunar.buddha, title: '부처님오신날', substitute: true },
+          { date: addDays(lunar.chuseok, -1), title: '추석 연휴', substitute: 'sundayOnly', group: 'chuseok' },
+          { date: lunar.chuseok, title: '추석', substitute: 'sundayOnly', group: 'chuseok' },
+          { date: addDays(lunar.chuseok, 1), title: '추석 연휴', substitute: 'sundayOnly', group: 'chuseok' }
+        );
+      }
+      const holidayDates = new Set(holidays.map((h) => h.date));
+      const substitutes = [];
+      holidays.forEach((h) => {
+        const [yy, mm, dd] = h.date.split('-').map(Number);
+        const dow = new Date(yy, mm - 1, dd).getDay();
+        const needs = h.substitute === true ? (dow === 0 || dow === 6)
+          : h.substitute === 'sundayOnly' ? dow === 0 : false;
+        if (!needs) return;
+        let candidate = new Date(yy, mm - 1, dd + 1);
+        while (candidate.getDay() === 0 || candidate.getDay() === 6 || holidayDates.has(fmtDate(candidate)) || substitutes.some((x) => x.date === fmtDate(candidate))) {
+          candidate = new Date(candidate.getFullYear(), candidate.getMonth(), candidate.getDate() + 1);
+        }
+        substitutes.push({ date: fmtDate(candidate), title: `대체공휴일 (${h.title.replace(' 연휴', '')})` });
+      });
+      [...holidays, ...substitutes].forEach((h) => {
+        fixed.push({ id: `holiday-${h.date}-${h.title}`, type: 'holiday', title: h.title, desc: '', startDate: h.date, endDate: h.date, fixed: true });
+      });
+    });
     return [...stored, ...fixed];
   };
 
@@ -5087,18 +5141,20 @@ export default function App() {
                       const dayEvents = events.filter((e) => e.startDate <= dateStr && dateStr <= (e.endDate || e.startDate));
                       const hasYouth = dayEvents.some((e) => e.type === 'youth');
                       const hasExam = dayEvents.some((e) => e.type === 'exam');
+                      const hasHoliday = dayEvents.some((e) => e.type === 'holiday');
                       const isToday = dateStr === getTodayStr();
                       const isSelected = dateStr === calSelected;
                       cells.push(
                         <button
                           key={dateStr}
                           onClick={() => setCalSelected(dateStr)}
-                          className={`py-1.5 rounded-xl text-sm transition ${isSelected ? 'bg-slate-900 text-white font-bold' : isToday ? 'bg-emerald-100 font-bold text-emerald-800' : 'text-slate-700'}`}
+                          className={`py-1.5 rounded-xl text-sm transition ${isSelected ? 'bg-slate-900 text-white font-bold' : isToday ? 'bg-emerald-100 font-bold text-emerald-800' : hasHoliday ? 'text-rose-500 font-bold' : 'text-slate-700'}`}
                         >
                           {day}
                           <span className="flex justify-center gap-0.5 h-1.5 mt-0.5">
                             {hasYouth && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
                             {hasExam && <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />}
+                            {hasHoliday && <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />}
                           </span>
                         </button>
                       );
@@ -5110,6 +5166,7 @@ export default function App() {
                   <div className="flex gap-4 text-[11px] text-slate-500">
                     <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" /> 청소년부</span>
                     <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" /> 시험기간</span>
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-rose-500" /> 공휴일</span>
                   </div>
                   <button
                     onClick={() => setShowExamPopup(true)}
@@ -5132,8 +5189,8 @@ export default function App() {
                     .map((ev) => (
                       <div key={ev.id} className="flex items-start justify-between gap-2 py-1">
                         <div>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full mr-1.5 ${ev.type === 'exam' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}`}>
-                            {ev.type === 'exam' ? '시험기간' : '청소년부'}
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full mr-1.5 ${ev.type === 'exam' ? 'bg-amber-100 text-amber-800' : ev.type === 'holiday' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'}`}>
+                            {ev.type === 'exam' ? '시험기간' : ev.type === 'holiday' ? '공휴일' : '청소년부'}
                           </span>
                           <span className="text-sm font-bold text-slate-800">{ev.title}</span>
                           {ev.desc && <div className="text-xs text-slate-500 mt-0.5">{ev.desc}</div>}
