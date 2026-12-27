@@ -3238,6 +3238,7 @@ export default function App() {
 
   const [newQuizTitle, setNewQuizTitle] = useState('');
   const [newQuizPassage, setNewQuizPassage] = useState('');
+  const [editAnswers, setEditAnswers] = useState(null);
   const [draftQuestions, setDraftQuestions] = useState([
     { type: 'choice', q: '', options: ['', '', '', ''], answer: 0, textAnswer: '' }
   ]);
@@ -4200,6 +4201,21 @@ export default function App() {
         return { ...item, options: nextOpts };
       })
     );
+  };
+
+  const handleSaveEditedAnswers = () => {
+    const questions = publicData.quiz.questions.map((q, i) => {
+      const edited = editAnswers?.[i];
+      if (edited === undefined) return q;
+      return q.type === 'short' ? { ...q, textAnswer: String(edited).trim() } : { ...q, answer: Number(edited) };
+    });
+    if (questions.some((q) => q.type === 'short' && !q.textAnswer)) {
+      alert('주관식 정답이 비어 있어요.');
+      return;
+    }
+    syncPublicData({ quiz: { ...publicData.quiz, questions } });
+    setEditAnswers(null);
+    alert('정답만 수정했어요. 완료자 명단은 그대로예요.');
   };
 
   const handlePublishNewQuiz = (e) => {
@@ -6162,6 +6178,41 @@ export default function App() {
                         이번 달 일정 →
                       </button>
                     </div>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-3">
+                    <div className="text-sm font-bold text-slate-900">현재 퀴즈 정답만 수정</div>
+                    <p className="text-[11px] text-slate-500">완료자 명단은 그대로 두고 정답만 바꿉니다. 주관식은 띄어쓰기 없이 써도 정답으로 처리돼요.</p>
+                    {publicData.quiz.questions.map((q, qIdx) => (
+                      <div key={qIdx} className="space-y-1.5">
+                        <div className="text-xs font-bold text-slate-700">Q{qIdx + 1}. {q.q}</div>
+                        {q.type === 'short' ? (
+                          <input
+                            type="text"
+                            value={editAnswers?.[qIdx] ?? q.textAnswer}
+                            onChange={(e) => setEditAnswers({ ...(editAnswers || {}), [qIdx]: e.target.value })}
+                            className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs"
+                          />
+                        ) : (
+                          <select
+                            value={editAnswers?.[qIdx] ?? q.answer}
+                            onChange={(e) => setEditAnswers({ ...(editAnswers || {}), [qIdx]: Number(e.target.value) })}
+                            className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-bold"
+                          >
+                            {q.options.map((opt, oIdx) => (
+                              <option key={oIdx} value={oIdx}>{oIdx + 1}번. {opt}</option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={handleSaveEditedAnswers}
+                      className="w-full py-2.5 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-600"
+                    >
+                      정답만 저장 (완료자 유지)
+                    </button>
                   </div>
 
                   <form onSubmit={handlePublishNewQuiz} className="p-4 rounded-2xl bg-white/95 border border-white space-y-3">
