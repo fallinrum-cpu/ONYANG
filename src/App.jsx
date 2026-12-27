@@ -2806,6 +2806,12 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
   const handleInputChange = (e) => {
     const next = e.target.value;
     if (finished) return;
+    // 붙여넣기·자동완성 등으로 한 번에 여러 글자가 들어오면 막는다.
+    // 직접 타이핑은 조합 중에도 한 번에 1~2글자만 늘어난다.
+    if (next.length - inputVal.length > 2) {
+      alert('붙여넣기는 사용할 수 없습니다. 직접 타이핑해 주세요!');
+      return;
+    }
     if (!isStarted && next.length > 0) {
       startTimerOnFirstInput();
     }
@@ -2898,6 +2904,7 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
                 e.preventDefault();
                 alert('붙여넣기는 사용할 수 없습니다. 직접 타이핑해 주세요!');
               }}
+              onDrop={(e) => e.preventDefault()}
               value={inputVal}
               onChange={handleInputChange}
               onCompositionStart={() => {
