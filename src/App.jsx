@@ -5362,39 +5362,6 @@ export default function App() {
                         </div>
                       </div>
 
-                      <form onSubmit={handleAddNewFriend} className="p-4 rounded-2xl bg-sky-50 border-2 border-sky-300 space-y-2.5">
-                        <div className="text-sm font-bold text-sky-900">새친구가 왔어요</div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {CLASS_DISPLAY_ORDER.map((classId) => (
-                            <button
-                              key={classId}
-                              type="button"
-                              onClick={() => setNewFriendClassId(classId)}
-                              className={`px-3 py-1.5 rounded-full text-xs font-bold border transition ${
-                                newFriendClassId === classId
-                                  ? 'bg-sky-600 text-white border-sky-600'
-                                  : 'bg-white text-slate-600 border-sky-200'
-                              }`}
-                            >
-                              {privateData.classes[classId]?.grade || classId}
-                            </button>
-                          ))}
-                        </div>
-                        <div className="flex gap-2">
-                          <input
-                            type="text"
-                            required
-                            placeholder="새친구 이름"
-                            value={newFriendName}
-                            onChange={(e) => setNewFriendName(e.target.value)}
-                            className="flex-1 px-3 py-2.5 rounded-xl border border-sky-300 text-sm bg-white"
-                          />
-                          <button type="submit" className="px-4 py-2.5 rounded-xl bg-sky-600 text-white text-sm font-bold hover:bg-sky-700">
-                            + 추가
-                          </button>
-                        </div>
-                        <p className="text-[11px] text-sky-700">학년 고르고 이름만 넣으면 그 학년 명단에 새친구로 등록되고 오늘 출석으로 체크됩니다. 그 주만 나오고 안 오면 명단관리에서 삭제하면 됩니다.</p>
-                      </form>
                     </>
                   )}
 
@@ -5429,6 +5396,43 @@ export default function App() {
                       );
                     })}
                   </div>
+
+                  {adminTab === 'attendance' && (
+                    <form onSubmit={handleAddNewFriend} className="p-3 rounded-2xl bg-sky-50 border-2 border-sky-300 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-sky-900 shrink-0">새친구가 왔어요</span>
+                        <div className="flex gap-1">
+                          {CLASS_DISPLAY_ORDER.map((classId) => (
+                            <button
+                              key={classId}
+                              type="button"
+                              onClick={() => setNewFriendClassId(classId)}
+                              className={`px-2 py-1 rounded-full text-[11px] font-bold border transition ${
+                                newFriendClassId === classId
+                                  ? 'bg-sky-600 text-white border-sky-600'
+                                  : 'bg-white text-slate-600 border-sky-200'
+                              }`}
+                            >
+                              {privateData.classes[classId]?.grade || classId}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          required
+                          placeholder="새친구 이름"
+                          value={newFriendName}
+                          onChange={(e) => setNewFriendName(e.target.value)}
+                          className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-sky-300 text-xs bg-white"
+                        />
+                        <button type="submit" className="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 shrink-0">
+                          + 추가
+                        </button>
+                      </div>
+                    </form>
+                  )}
                 </div>
               )}
 
