@@ -5151,10 +5151,31 @@ export default function App() {
                           className={`py-1.5 rounded-xl text-sm transition ${isSelected ? 'bg-slate-900 text-white font-bold' : isToday ? 'bg-emerald-100 font-bold text-emerald-800' : hasHoliday ? 'text-rose-500 font-bold' : 'text-slate-700'}`}
                         >
                           {day}
-                          <span className="flex justify-center gap-0.5 h-1.5 mt-0.5">
-                            {hasYouth && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
-                            {hasExam && <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />}
-                            {hasHoliday && <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />}
+                          <span className="block mt-0.5 space-y-0.5">
+                            {['youth', 'exam'].map((type) => {
+                              const ev = dayEvents.find((e) => e.type === type);
+                              if (!ev) return <span key={type} className="block h-1" />;
+                              const isMulti = ev.endDate && ev.endDate !== ev.startDate;
+                              const color = type === 'youth' ? 'bg-emerald-500' : 'bg-amber-500';
+                              if (!isMulti) {
+                                return (
+                                  <span key={type} className="flex justify-center h-1">
+                                    <span className={`w-1.5 h-1 rounded-full ${color}`} />
+                                  </span>
+                                );
+                              }
+                              const isStart = dateStr === ev.startDate;
+                              const isEnd = dateStr === ev.endDate;
+                              return (
+                                <span
+                                  key={type}
+                                  className={`block h-1 ${color} ${isStart ? 'ml-2 rounded-l-full' : '-ml-0.5'} ${isEnd ? 'mr-2 rounded-r-full' : '-mr-0.5'}`}
+                                />
+                              );
+                            })}
+                            <span className="flex justify-center h-1">
+                              {hasHoliday && <span className="w-1.5 h-1 rounded-full bg-rose-500" />}
+                            </span>
                           </span>
                         </button>
                       );
