@@ -3994,7 +3994,7 @@ export default function App() {
           { date: addDays(lunar.seollal, -1), title: '설날 연휴', substitute: 'sundayOnly', group: 'seollal' },
           { date: lunar.seollal, title: '설날', substitute: 'sundayOnly', group: 'seollal' },
           { date: addDays(lunar.seollal, 1), title: '설날 연휴', substitute: 'sundayOnly', group: 'seollal' },
-          { date: lunar.buddha, title: '부처님오신날', substitute: true },
+          { date: lunar.buddha, title: '석가탄신일', substitute: true },
           { date: addDays(lunar.chuseok, -1), title: '추석 연휴', substitute: 'sundayOnly', group: 'chuseok' },
           { date: lunar.chuseok, title: '추석', substitute: 'sundayOnly', group: 'chuseok' },
           { date: addDays(lunar.chuseok, 1), title: '추석 연휴', substitute: 'sundayOnly', group: 'chuseok' }
