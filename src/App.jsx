@@ -4181,6 +4181,15 @@ export default function App() {
     alert(`총 ${formattedQuestions.length}문제의 새 설교 퀴즈가 등록되었으며 완료자 명단이 초기화되었습니다!`);
   };
 
+  const newFriendWeeks = (studentId) =>
+    Object.values(privateData.attendanceRecords).filter(
+      (day) => day[studentId]?.status === 'present' || day[studentId]?.status === 'second'
+    ).length;
+  const newFriendLabel = (studentId) => {
+    const weeks = newFriendWeeks(studentId);
+    return weeks >= 4 ? `새친구 ${weeks}주차 · 정식 등록` : `새친구 ${Math.max(weeks, 1)}주차`;
+  };
+
   const dailyAttendanceSummary = useMemo(() => {
     const orderedClasses = CLASS_SEQUENTIAL_ORDER.map((id) => privateData.classes[id]).filter(Boolean);
     const allStudents = orderedClasses.flatMap((c) => c.students);
@@ -5463,12 +5472,12 @@ export default function App() {
                       const rawRec = privateData.attendanceRecords[selectedDate]?.[stu.id];
                       const rec = rawRec?.status ? rawRec : { status: stu.isLongAbsent ? 'long_absent' : '', reason: rawRec?.reason || '' };
                       return (
-                        <div key={stu.id} className="p-3.5 rounded-2xl bg-white/95 border border-white space-y-2.5 shadow-2xs">
+                        <div key={stu.id} className={`p-3.5 rounded-2xl space-y-2.5 shadow-2xs ${stu.isNew ? 'bg-sky-50 border-2 border-sky-300' : 'bg-white/95 border border-white'}`}>
                           <div className="flex flex-col gap-2">
                             <div className="flex items-center justify-between">
                               <div className="font-bold text-sm text-slate-900">{stu.name}
                                 {stu.isLongAbsent && <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-100 rounded-full px-1.5 py-0.5 align-middle">장결</span>}
-                                {stu.isNew && <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">새친구</span>}
+                                {stu.isNew && <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">{newFriendLabel(stu.id)}</span>}
                               </div>
                               <div className="flex items-center gap-2 text-[11px] text-slate-500">
                                 <span className="flex items-center gap-1"><Cake className="w-3 h-3 text-rose-400" /> {stu.birth}</span>
@@ -5710,7 +5719,7 @@ export default function App() {
                                     <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-100 rounded-full px-1.5 py-0.5 align-middle">장결</span>
                                   )}
                                   {stu.isNew && (
-                                    <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">새친구</span>
+                                    <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">{newFriendLabel(stu.id)}</span>
                                   )}
                                   {stu.school && stu.school !== '-' && (
                                     <span className="ml-1.5 text-[10px] font-bold text-emerald-700 bg-emerald-100 rounded-full px-1.5 py-0.5 align-middle">{stu.school}</span>
