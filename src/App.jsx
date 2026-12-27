@@ -3172,6 +3172,7 @@ export default function App() {
   const [selectedClassId, setSelectedClassId] = useState(null);
   const [selectedDate, setSelectedDate] = useState(getLatestSundayStr());
 
+  const [newFriendName, setNewFriendName] = useState('');
   const [newStudent, setNewStudent] = useState({ name: '', birth: '', phone: '', school: '', parentName: '', parentPhone: '' });
   const [editingStudentId, setEditingStudentId] = useState(null);
   const [editStudentForm, setEditStudentForm] = useState({ name: '', birth: '', phone: '', school: '', parentName: '', parentPhone: '', isLongAbsent: false });
@@ -3894,6 +3895,30 @@ export default function App() {
     });
   };
 
+  const handleAddNewFriend = (e) => {
+    e.preventDefault();
+    if (!newFriendName.trim() || !selectedClassId) return;
+    const targetClass = privateData.classes[selectedClassId];
+    const added = {
+      id: 'stu_' + Date.now(),
+      name: newFriendName.trim(),
+      birth: '-', phone: '-', school: '-', parentName: '-', parentPhone: '-',
+      isNew: true
+    };
+    const dayRecord = privateData.attendanceRecords[selectedDate] || {};
+    syncPrivateData({
+      classes: {
+        ...privateData.classes,
+        [selectedClassId]: { ...targetClass, students: [...targetClass.students, added] }
+      },
+      attendanceRecords: {
+        ...privateData.attendanceRecords,
+        [selectedDate]: { ...dayRecord, [added.id]: { status: 'present', reason: '' } }
+      }
+    });
+    setNewFriendName('');
+  };
+
   const handleAddStudent = (e) => {
     e.preventDefault();
     if (!newStudent.name.trim() || !selectedClassId) return;
@@ -3925,7 +3950,8 @@ export default function App() {
       school: !stu.school || stu.school === '-' ? '' : stu.school,
       parentName: !stu.parentName || stu.parentName === '-' ? '' : stu.parentName,
       parentPhone: !stu.parentPhone || stu.parentPhone === '-' ? '' : stu.parentPhone,
-      isLongAbsent: !!stu.isLongAbsent
+      isLongAbsent: !!stu.isLongAbsent,
+      isNew: !!stu.isNew
     });
   };
 
@@ -3942,7 +3968,8 @@ export default function App() {
             school: editStudentForm.school.trim() || '-',
             parentName: editStudentForm.parentName.trim() || '-',
             parentPhone: editStudentForm.parentPhone.trim() || '-',
-            isLongAbsent: !!editStudentForm.isLongAbsent
+            isLongAbsent: !!editStudentForm.isLongAbsent,
+            isNew: !!editStudentForm.isNew
           }
         : s
     );
@@ -5394,6 +5421,7 @@ export default function App() {
                             <div className="flex items-center justify-between">
                               <div className="font-bold text-sm text-slate-900">{stu.name}
                                 {stu.isLongAbsent && <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-100 rounded-full px-1.5 py-0.5 align-middle">장결</span>}
+                                {stu.isNew && <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">새친구</span>}
                               </div>
                               <div className="flex items-center gap-2 text-[11px] text-slate-500">
                                 <span className="flex items-center gap-1"><Cake className="w-3 h-3 text-rose-400" /> {stu.birth}</span>
@@ -5466,6 +5494,24 @@ export default function App() {
                       );
                     })}
                   </div>
+
+                  <form onSubmit={handleAddNewFriend} className="p-4 rounded-2xl bg-sky-50 border border-sky-200 space-y-2.5">
+                    <div className="text-xs font-bold text-sky-900">새친구가 왔어요</div>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        required
+                        placeholder="새친구 이름"
+                        value={newFriendName}
+                        onChange={(e) => setNewFriendName(e.target.value)}
+                        className="flex-1 px-3 py-2 rounded-xl border border-sky-300 text-xs bg-white"
+                      />
+                      <button type="submit" className="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-700">
+                        + 새친구 추가
+                      </button>
+                    </div>
+                    <p className="text-[11px] text-sky-700">이름만 넣으면 명단에 새친구로 등록되고 오늘 출석으로 체크됩니다.</p>
+                  </form>
                 </div>
               )}
 
@@ -5603,6 +5649,12 @@ export default function App() {
                                   className="w-4 h-4 accent-amber-600" />
                                 장결자로 고정 (매주 장결로 표시, 출석한 주만 출석 체크)
                               </label>
+                              <label className="flex items-center gap-2 text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-2 cursor-pointer">
+                                <input type="checkbox" checked={!!editStudentForm.isNew}
+                                  onChange={(e) => setEditStudentForm({ ...editStudentForm, isNew: e.target.checked })}
+                                  className="w-4 h-4 accent-sky-600" />
+                                새친구 (정착하면 체크를 풀어주세요)
+                              </label>
                               <div className="flex justify-end gap-1.5">
                                 <button
                                   type="button"
@@ -5626,6 +5678,9 @@ export default function App() {
                                 <div className="text-sm font-bold text-slate-800">{stu.name}
                                   {stu.isLongAbsent && (
                                     <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-100 rounded-full px-1.5 py-0.5 align-middle">장결</span>
+                                  )}
+                                  {stu.isNew && (
+                                    <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">새친구</span>
                                   )}
                                   {stu.school && stu.school !== '-' && (
                                     <span className="ml-1.5 text-[10px] font-bold text-emerald-700 bg-emerald-100 rounded-full px-1.5 py-0.5 align-middle">{stu.school}</span>
