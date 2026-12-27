@@ -4826,8 +4826,8 @@ export default function App() {
                   <div className={`w-10 h-10 rounded-xl ${currentSeason.softBg} ${currentSeason.accentText} flex items-center justify-center mb-3 group-hover:scale-105 transition`}>
                     <Calendar className="w-5 h-5" />
                   </div>
-                  <div className="font-bold text-slate-800 text-sm">이번 달 청소년부</div>
-                  <div className="text-xs text-slate-500 mt-0.5">주차별 예배 및 행사 안내</div>
+                  <div className="font-bold text-slate-800 text-sm">청소년부 일정</div>
+                  <div className="text-xs text-slate-500 mt-0.5">우리 일정 한눈에 보기</div>
                 </button>
 
               </div>
