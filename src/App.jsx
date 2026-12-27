@@ -4101,7 +4101,7 @@ export default function App() {
 
   const handleAddMessage = () => {
     const text = messageText.trim();
-    if (!text) { alert('하고 싶은 말을 입력해 주세요.'); return; }
+    if (!text) { alert('한마디를 입력해 주세요.'); return; }
     const item = {
       id: Date.now(),
       kind: 'message',
@@ -4608,7 +4608,7 @@ export default function App() {
                   onClick={() => setActiveTab('message')}
                   className="cursor-pointer rounded-2xl bg-white/95 border border-slate-200/70 p-4 shadow-2xs hover:shadow-md transition"
                 >
-                  <div className="text-sm font-bold text-slate-800">하고 싶은 말</div>
+                  <div className="text-sm font-bold text-slate-800">청소년부 한마디</div>
                   <div className="text-[11px] text-slate-500 mt-0.5">
                     한마디 {(publicData.prayerRequests || []).filter((i) => i.kind === 'message').length}개
                   </div>
@@ -5330,7 +5330,7 @@ export default function App() {
               </button>
               <div className="p-4 rounded-2xl bg-sky-600 text-white">
                 <div className="text-[11px] text-white/80 font-semibold">익명으로 남기는</div>
-                <h2 className="text-lg font-bold mt-0.5">하고 싶은 말</h2>
+                <h2 className="text-lg font-bold mt-0.5">청소년부 한마디</h2>
                 <p className="text-[11px] text-white/85 mt-1">이름은 보이지 않아요. 가볍게 한마디 남겨 보세요.</p>
               </div>
 
@@ -5360,11 +5360,11 @@ export default function App() {
               )}
 
               <div className="p-4 rounded-2xl bg-white/95 border border-white/80 shadow-2xs">
-                <label className="block text-xs font-bold text-slate-700 mb-2">하고 싶은 말 남기기 (익명)</label>
+                <label className="block text-xs font-bold text-slate-700 mb-2">청소년부 한마디 남기기 (익명)</label>
                 <textarea
                   value={messageText}
                   onChange={(e) => setMessageText(e.target.value.slice(0, 100))}
-                  placeholder="하고 싶은 말을 적어 보세요. 이름은 보이지 않아요"
+                  placeholder="한마디 적어 보세요. 이름은 보이지 않아요"
                   rows={2}
                   className="w-full border border-slate-200 rounded-xl p-3 text-sm outline-none focus:border-sky-400 resize-none"
                 />
