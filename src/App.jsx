@@ -3210,7 +3210,7 @@ export default function App() {
   const [calSelected, setCalSelected] = useState(() => getTodayStr());
   const [examForm, setExamForm] = useState({ school: '', start: '', end: '' });
   const [showExamPopup, setShowExamPopup] = useState(false);
-  const [youthForm, setYouthForm] = useState({ title: '', start: '', end: '', desc: '' });
+  const [youthForm, setYouthForm] = useState({ title: '', start: '', end: '', desc: '', type: 'youth' });
 
   const [adminTab, setAdminTab] = useState('attendance');
   const [selectedClassId, setSelectedClassId] = useState(null);
@@ -4046,11 +4046,11 @@ export default function App() {
     if (!youthForm.title.trim() || !youthForm.start) { alert('일정 제목과 날짜를 입력해 주세요.'); return; }
     const events = getCalendarEvents();
     events.push({
-      id: `youth-${Date.now()}`, type: 'youth', title: youthForm.title.trim(), desc: youthForm.desc.trim(),
+      id: `youth-${Date.now()}`, type: youthForm.type, title: youthForm.title.trim(), desc: youthForm.desc.trim(),
       startDate: youthForm.start, endDate: youthForm.end || youthForm.start
     });
     saveCalendarEvents(events);
-    setYouthForm({ title: '', start: '', end: '', desc: '' });
+    setYouthForm({ title: '', start: '', end: '', desc: '', type: 'youth' });
   };
 
   const handleDeleteCalendarEvent = (ev) => {
@@ -5152,11 +5152,11 @@ export default function App() {
                         >
                           {day}
                           <span className="block mt-0.5 space-y-0.5">
-                            {['youth', 'exam'].map((type) => {
+                            {['youth', 'church', 'exam'].map((type) => {
                               const ev = dayEvents.find((e) => e.type === type);
                               if (!ev) return <span key={type} className="block h-1" />;
                               const isMulti = ev.endDate && ev.endDate !== ev.startDate;
-                              const color = type === 'youth' ? 'bg-emerald-500' : 'bg-amber-500';
+                              const color = type === 'youth' ? 'bg-emerald-500' : type === 'church' ? 'bg-violet-500' : 'bg-amber-500';
                               if (!isMulti) {
                                 return (
                                   <span key={type} className="flex justify-center h-1">
@@ -5187,6 +5187,7 @@ export default function App() {
                   <div className="flex gap-4 text-[11px] text-slate-500">
                     <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-emerald-500" /> 청소년부</span>
                     <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-amber-500" /> 시험기간</span>
+                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-violet-500" /> 교회</span>
                     <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-rose-500" /> 공휴일</span>
                   </div>
                   <button
@@ -5210,8 +5211,8 @@ export default function App() {
                     .map((ev) => (
                       <div key={ev.id} className="flex items-start justify-between gap-2 py-1">
                         <div>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full mr-1.5 ${ev.type === 'exam' ? 'bg-amber-100 text-amber-800' : ev.type === 'holiday' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'}`}>
-                            {ev.type === 'exam' ? '시험기간' : ev.type === 'holiday' ? '공휴일' : '청소년부'}
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full mr-1.5 ${ev.type === 'exam' ? 'bg-amber-100 text-amber-800' : ev.type === 'holiday' ? 'bg-rose-100 text-rose-700' : ev.type === 'church' ? 'bg-violet-100 text-violet-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                            {ev.type === 'exam' ? '시험기간' : ev.type === 'holiday' ? '공휴일' : ev.type === 'church' ? '교회' : '청소년부'}
                           </span>
                           <span className="text-sm font-bold text-slate-800">{ev.title}</span>
                           {ev.desc && <div className="text-xs text-slate-500 mt-0.5">{ev.desc}</div>}
@@ -5219,7 +5220,7 @@ export default function App() {
                             <div className="text-[11px] text-slate-400 mt-0.5">{ev.startDate} ~ {ev.endDate}</div>
                           )}
                         </div>
-                        {!ev.fixed && (authRoles.admin || (ev.type === 'youth' && authRoles.officer)) && (
+                        {!ev.fixed && (authRoles.admin || ((ev.type === 'youth' || ev.type === 'church') && authRoles.officer)) && (
                           <button onClick={() => handleDeleteCalendarEvent(ev)} className="text-[11px] text-rose-500 font-bold px-2 py-1 shrink-0">삭제</button>
                         )}
                       </div>
@@ -5257,7 +5258,18 @@ export default function App() {
 
               {isEditingCalendar && (
                 <form onSubmit={handleAddYouthEvent} className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl space-y-2.5">
-                  <div className="text-sm font-bold text-slate-900">청소년부 일정 추가</div>
+                  <div className="text-sm font-bold text-slate-900">일정 추가</div>
+                  <div className="flex gap-2">
+                    {[['youth', '청소년부'], ['church', '교회']].map(([value, label]) => (
+                      <button
+                        key={value} type="button"
+                        onClick={() => setYouthForm({ ...youthForm, type: value })}
+                        className={`flex-1 py-2 rounded-xl text-xs font-bold border ${youthForm.type === value ? (value === 'church' ? 'bg-violet-600 text-white border-violet-600' : 'bg-emerald-600 text-white border-emerald-600') : 'bg-white text-slate-500 border-slate-300'}`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                   <input
                     type="text" required placeholder="일정 제목"
                     value={youthForm.title}
