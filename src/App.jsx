@@ -2317,16 +2317,39 @@ function BlockFitGame({ rankings, onSaveScore }) {
     const el = boardRef.current;
     if (!el) return null;
     const rect = el.getBoundingClientRect();
-    const cellSize = rect.width / 8;
-    const liftY = getLiftOffset(cellSize);
+    // 보드 안쪽 여백(p-1.5=6px)과 칸 간격(gap-1=4px)을 반영한 실제 칸 간격
+    const pad = 6;
+    const gap = 4;
+    const pitch = (rect.width - pad * 2 + gap) / 8;
+    const cellSize = pitch - gap;
+    const liftY = getLiftOffset(pitch);
     const targetCenterX = clientX;
     const targetCenterY = clientY - liftY;
-    const topLeftX = targetCenterX - (piece.cols * cellSize) / 2;
-    const topLeftY = targetCenterY - (piece.rows * cellSize) / 2;
-    const c0 = Math.round((topLeftX - rect.left) / cellSize);
-    const r0 = Math.round((topLeftY - rect.top) / cellSize);
-    const valid = canPlaceBlockAt(gridRef.current, piece, r0, c0);
-    return { r0, c0, valid, cellSize };
+    const pieceWidth = piece.cols * pitch - gap;
+    const pieceHeight = piece.rows * pitch - gap;
+    const topLeftX = targetCenterX - pieceWidth / 2;
+    const topLeftY = targetCenterY - pieceHeight / 2;
+    const rawC = (topLeftX - rect.left - pad) / pitch;
+    const rawR = (topLeftY - rect.top - pad) / pitch;
+    const c0 = Math.round(rawC);
+    const r0 = Math.round(rawR);
+    if (canPlaceBlockAt(gridRef.current, piece, r0, c0)) {
+      return { r0, c0, valid: true, cellSize };
+    }
+    // 자석 보정: 바로 옆 칸에 놓을 수 있으면 가장 가까운 유효한 자리로 붙인다
+    let best = null;
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const nr = r0 + dr;
+        const nc = c0 + dc;
+        if (!canPlaceBlockAt(gridRef.current, piece, nr, nc)) continue;
+        const dist = Math.abs(rawR - nr) + Math.abs(rawC - nc);
+        if (!best || dist < best.dist) best = { r0: nr, c0: nc, valid: true, cellSize, dist };
+      }
+    }
+    if (best) return best;
+    return { r0, c0, valid: false, cellSize };
   };
 
   const handlePiecePointerDown = (e, pieceIndex) => {
