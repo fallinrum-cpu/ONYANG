@@ -3800,45 +3800,31 @@ export default function App() {
     });
   };
 
-  const handleSaveCrownScore = (name, newScore) => {
-    const currentList = publicData.gameRanking || [];
-    const updated = [...currentList, { name, score: newScore }]
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 10);
-    syncPublicData({ gameRanking: updated });
+  // 순위는 이름당 최고기록 1개만 남긴다
+  const saveRankingScore = (field, currentList, name, newScore, extra = {}) => {
+    const bestByName = new Map();
+    (currentList || []).forEach((r) => {
+      if (!bestByName.has(r.name) || r.score > bestByName.get(r.name).score) bestByName.set(r.name, r);
+    });
+    const existing = bestByName.get(name);
+    if (existing && newScore <= existing.score) {
+      // 중복만 정리해서 저장하고, 순위는 그대로 둔다
+      const cleaned = Array.from(bestByName.values()).sort((a, b) => b.score - a.score).slice(0, 10);
+      if (cleaned.length !== (currentList || []).length) syncPublicData({ [field]: cleaned });
+      alert('아쉽다! 내 최고기록보다 낮아서 순위는 그대로예요.');
+      return;
+    }
+    bestByName.set(name, { name, score: newScore, ...extra });
+    const updated = Array.from(bestByName.values()).sort((a, b) => b.score - a.score).slice(0, 10);
+    syncPublicData({ [field]: updated });
+    alert(existing ? '새 최고기록! 순위가 업데이트됐어요.' : '명예의 전당에 등록됐어요!');
   };
 
-  const handleSaveDoveScore = (name, newScore) => {
-    const currentList = publicData.doveRanking || [];
-    const updated = [...currentList, { name, score: newScore }]
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 10);
-    syncPublicData({ doveRanking: updated });
-  };
-
-  const handleSaveBabelScore = (name, newScore) => {
-    const currentList = publicData.babelRanking || [];
-    const updated = [...currentList, { name, score: newScore }]
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 10);
-    syncPublicData({ babelRanking: updated });
-  };
-
-  const handleSaveBlockScore = (name, newScore) => {
-    const currentList = publicData.blockRanking || [];
-    const updated = [...currentList, { name, score: newScore }]
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 10);
-    syncPublicData({ blockRanking: updated });
-  };
-
-  const handleSaveTypingScore = (name, newScore, seconds) => {
-    const currentList = publicData.typingRanking || [];
-    const updated = [...currentList, { name, score: newScore, seconds }]
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 10);
-    syncPublicData({ typingRanking: updated });
-  };
+  const handleSaveCrownScore = (name, newScore) => saveRankingScore('gameRanking', publicData.gameRanking, name, newScore);
+  const handleSaveDoveScore = (name, newScore) => saveRankingScore('doveRanking', publicData.doveRanking, name, newScore);
+  const handleSaveBabelScore = (name, newScore) => saveRankingScore('babelRanking', publicData.babelRanking, name, newScore);
+  const handleSaveBlockScore = (name, newScore) => saveRankingScore('blockRanking', publicData.blockRanking, name, newScore);
+  const handleSaveTypingScore = (name, newScore, seconds) => saveRankingScore('typingRanking', publicData.typingRanking, name, newScore, { seconds });
 
   const handlePinSubmit = async (e) => {
     e.preventDefault();
