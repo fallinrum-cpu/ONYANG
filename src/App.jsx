@@ -907,6 +907,42 @@ const recordQuizStreak = (quizTitle) => {
   } catch (_) { return 1; }
 };
 
+function RankingRows({ rankings, scoreClass, unit, showSeconds }) {
+  const [expanded, setExpanded] = useState(false);
+  const visible = rankings.slice(0, expanded ? 10 : 5);
+  return (
+    <>
+      {visible.map((r, idx) => (
+        <div key={idx} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-slate-50">
+          <div className="flex items-center gap-2">
+            <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+              idx === 0 ? 'bg-amber-400 text-white' : idx === 1 ? 'bg-slate-400 text-white' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-slate-600'
+            }`}>
+              {idx + 1}
+            </span>
+            <span className="font-bold text-slate-800">{r.name}</span>
+          </div>
+          <span className={`font-bold ${scoreClass}`}>
+            {r.score.toLocaleString()}{unit}
+            {showSeconds && typeof r.seconds === 'number' && (
+              <span className="text-[10px] font-semibold text-slate-500 ml-1">({r.seconds.toFixed(1)}초)</span>
+            )}
+          </span>
+        </div>
+      ))}
+      {rankings.length > 5 && (
+        <button
+          type="button"
+          onClick={() => setExpanded(!expanded)}
+          className="w-full py-1.5 text-[11px] font-bold text-slate-500 hover:text-slate-700"
+        >
+          {expanded ? '접기' : `더보기 (${Math.min(rankings.length, 10)}위까지)`}
+        </button>
+      )}
+    </>
+  );
+}
+
 function MyRecordLine({ rankings, gameKey, unit }) {
   const myName = getMyName();
   const myBest = getMyBest(gameKey);
@@ -1323,24 +1359,12 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
 
       <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
         <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-          <Trophy className="w-4 h-4 text-amber-500" /> 면류관 만들기 최고 기록 TOP 5
+          <Trophy className="w-4 h-4 text-amber-500" /> 면류관 만들기 최고 기록 TOP 10
         </div>
         <MyRecordLine rankings={rankings} gameKey="crown" unit="점" />
         {rankings.length > 0 ? (
           <div className="space-y-1.5">
-            {rankings.slice(0, 5).map((r, idx) => (
-              <div key={idx} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-slate-50">
-                <div className="flex items-center gap-2">
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                    idx === 0 ? 'bg-amber-400 text-white' : idx === 1 ? 'bg-slate-400 text-white' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-slate-600'
-                  }`}>
-                    {idx + 1}
-                  </span>
-                  <span className="font-bold text-slate-800">{r.name}</span>
-                </div>
-                <span className="font-bold text-emerald-700">{r.score.toLocaleString()}점</span>
-              </div>
-            ))}
+            <RankingRows rankings={rankings} scoreClass="text-emerald-700" unit="점" />
           </div>
         ) : (
           <p className="text-xs text-slate-500">아직 등록된 기록이 없습니다. 첫 번째 1위에 도전해 보세요!</p>
@@ -1702,24 +1726,12 @@ function DoveFlightGame({ rankings, onSaveScore }) {
 
       <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
         <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-          <Trophy className="w-4 h-4 text-sky-500" /> 성령의 비둘기 최고 기록 TOP 5
+          <Trophy className="w-4 h-4 text-sky-500" /> 성령의 비둘기 최고 기록 TOP 10
         </div>
         <MyRecordLine rankings={rankings} gameKey="dove" unit="점" />
         {rankings.length > 0 ? (
           <div className="space-y-1.5">
-            {rankings.slice(0, 5).map((r, idx) => (
-              <div key={idx} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-slate-50">
-                <div className="flex items-center gap-2">
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                    idx === 0 ? 'bg-amber-400 text-white' : idx === 1 ? 'bg-slate-400 text-white' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-slate-600'
-                  }`}>
-                    {idx + 1}
-                  </span>
-                  <span className="font-bold text-slate-800">{r.name}</span>
-                </div>
-                <span className="font-bold text-sky-700">{r.score.toLocaleString()}점</span>
-              </div>
-            ))}
+            <RankingRows rankings={rankings} scoreClass="text-sky-700" unit="점" />
           </div>
         ) : (
           <p className="text-xs text-slate-500">아직 등록된 기록이 없습니다. 첫 번째 파일럿에 도전해 보세요!</p>
@@ -2058,24 +2070,12 @@ function BabelTowerGame({ rankings, onSaveScore }) {
 
       <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
         <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-          <Trophy className="w-4 h-4 text-amber-500" /> 바벨탑 쌓기 최고 기록 TOP 5
+          <Trophy className="w-4 h-4 text-amber-500" /> 바벨탑 쌓기 최고 기록 TOP 10
         </div>
         <MyRecordLine rankings={rankings} gameKey="babel" unit="층" />
         {rankings.length > 0 ? (
           <div className="space-y-1.5">
-            {rankings.slice(0, 5).map((r, idx) => (
-              <div key={idx} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-slate-50">
-                <div className="flex items-center gap-2">
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                    idx === 0 ? 'bg-amber-400 text-white' : idx === 1 ? 'bg-slate-400 text-white' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-slate-600'
-                  }`}>
-                    {idx + 1}
-                  </span>
-                  <span className="font-bold text-slate-800">{r.name}</span>
-                </div>
-                <span className="font-bold text-amber-700">{r.score}층</span>
-              </div>
-            ))}
+            <RankingRows rankings={rankings} scoreClass="text-amber-700" unit="층" />
           </div>
         ) : (
           <p className="text-xs text-slate-500">아직 등록된 기록이 없습니다. 첫 번째 건축가에 도전해 보세요!</p>
@@ -2737,24 +2737,12 @@ function BlockFitGame({ rankings, onSaveScore }) {
 
       <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
         <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-          <Trophy className="w-4 h-4 text-indigo-500" /> 블록 핏 최고 기록 TOP 5
+          <Trophy className="w-4 h-4 text-indigo-500" /> 블록 핏 최고 기록 TOP 10
         </div>
         <MyRecordLine rankings={rankings} gameKey="block" unit="점" />
         {rankings.length > 0 ? (
           <div className="space-y-1.5">
-            {rankings.slice(0, 5).map((r, idx) => (
-              <div key={idx} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-slate-50">
-                <div className="flex items-center gap-2">
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                    idx === 0 ? 'bg-amber-400 text-white' : idx === 1 ? 'bg-slate-400 text-white' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-slate-600'
-                  }`}>
-                    {idx + 1}
-                  </span>
-                  <span className="font-bold text-slate-800">{r.name}</span>
-                </div>
-                <span className="font-bold text-indigo-700">{r.score.toLocaleString()}점</span>
-              </div>
-            ))}
+            <RankingRows rankings={rankings} scoreClass="text-indigo-700" unit="점" />
           </div>
         ) : (
           <p className="text-xs text-slate-500">아직 등록된 기록이 없습니다. 첫 번째 퍼즐 마스터에 도전해 보세요!</p>
@@ -3037,29 +3025,12 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
 
       <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
         <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-          <Trophy className="w-4 h-4 text-emerald-600" /> 말씀 타자 최고 기록 TOP 5
+          <Trophy className="w-4 h-4 text-emerald-600" /> 말씀 타자 최고 기록 TOP 10
         </div>
         <MyRecordLine rankings={rankings} gameKey="typing" unit="점" />
         {rankings.length > 0 ? (
           <div className="space-y-1.5">
-            {rankings.slice(0, 5).map((r, idx) => (
-              <div key={idx} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-slate-50">
-                <div className="flex items-center gap-2">
-                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                    idx === 0 ? 'bg-amber-400 text-white' : idx === 1 ? 'bg-slate-400 text-white' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-slate-600'
-                  }`}>
-                    {idx + 1}
-                  </span>
-                  <span className="font-bold text-slate-800">{r.name}</span>
-                </div>
-                <span className="font-bold text-emerald-700">
-                  {r.score.toLocaleString()}점
-                  {typeof r.seconds === 'number' && (
-                    <span className="text-[10px] font-semibold text-slate-500 ml-1">({r.seconds.toFixed(1)}초)</span>
-                  )}
-                </span>
-              </div>
-            ))}
+            <RankingRows rankings={rankings} scoreClass="text-emerald-700" unit="점" showSeconds />
           </div>
         ) : (
           <p className="text-xs text-slate-500">아직 등록된 기록이 없습니다. 첫 번째 타자 왕에 도전해 보세요!</p>
