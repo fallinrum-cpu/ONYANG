@@ -3432,6 +3432,7 @@ export default function App() {
 
   useEffect(() => {
     let isFirstCheckDone = false;
+    let visitCounted = false;
 
     const unsubscribe = onSnapshot(
       PUBLIC_DOC_REF,
@@ -3487,6 +3488,17 @@ export default function App() {
           } else if (!orderData.weekKey) {
             orderData = { ...orderData, weekKey: currentWeekKey };
             setDoc(PUBLIC_DOC_REF, { worshipOrder: orderData }, { merge: true }).catch(() => {});
+          }
+
+          if (!visitCounted) {
+            visitCounted = true;
+            const today = getTodayStr();
+            const stats = { ...(mergedTyping.visitStats || {}) };
+            stats[today] = (stats[today] || 0) + 1;
+            // 최근 90일만 보관
+            const cutoff = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+            Object.keys(stats).forEach((d) => { if (d < cutoff) delete stats[d]; });
+            setDoc(PUBLIC_DOC_REF, { typingData: { ...mergedTyping, visitStats: stats } }, { merge: true }).catch(() => {});
           }
 
           setPublicData((prev) => ({
@@ -6600,6 +6612,36 @@ export default function App() {
                       새 퀴즈 발행 ({draftQuestions.length}문제 · 완료자 초기화)
                     </button>
                   </form>
+
+                  <div className="p-4 rounded-2xl bg-white/95 border border-white space-y-2.5">
+                    <div className="text-xs font-bold text-slate-800">방문 통계</div>
+                    {(() => {
+                      const stats = publicData.typingData?.visitStats || {};
+                      const days = Array.from({ length: 7 }, (_, i) => {
+                        const d = new Date(Date.now() - (6 - i) * 86400000);
+                        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                        return { key, label: `${d.getMonth() + 1}/${d.getDate()}`, count: stats[key] || 0 };
+                      });
+                      const max = Math.max(1, ...days.map((d) => d.count));
+                      const total30 = Object.entries(stats)
+                        .filter(([d]) => d >= new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10))
+                        .reduce((sum, [, c]) => sum + c, 0);
+                      return (
+                        <>
+                          <div className="flex items-end gap-1.5 h-20">
+                            {days.map((d) => (
+                              <div key={d.key} className="flex-1 flex flex-col items-center gap-1">
+                                <span className="text-[10px] font-bold text-slate-600">{d.count}</span>
+                                <div className="w-full rounded-t-md bg-emerald-500" style={{ height: `${Math.max(4, (d.count / max) * 48)}px` }} />
+                                <span className="text-[10px] text-slate-400">{d.label}</span>
+                              </div>
+                            ))}
+                          </div>
+                          <div className="text-[11px] text-slate-500">최근 30일 누적 {total30}회 방문</div>
+                        </>
+                      );
+                    })()}
+                  </div>
 
                   <div className="p-4 rounded-2xl bg-white/95 border border-white space-y-2.5">
                     <div className="flex items-center justify-between">
