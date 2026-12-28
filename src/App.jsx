@@ -936,7 +936,7 @@ function RankingRows({ rankings, scoreClass, unit, showSeconds }) {
           onClick={() => setExpanded(!expanded)}
           className="w-full py-1.5 text-[11px] font-bold text-slate-500 hover:text-slate-700"
         >
-          {expanded ? '접기' : `더보기 (${Math.min(rankings.length, 10)}위까지)`}
+          {expanded ? '접기' : '더보기'}
         </button>
       )}
     </>
@@ -1359,7 +1359,7 @@ function MergePuzzleGame({ rankings, onSaveScore }) {
 
       <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
         <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-          <Trophy className="w-4 h-4 text-amber-500" /> 면류관 만들기 최고 기록 TOP 10
+          <Trophy className="w-4 h-4 text-amber-500" /> 면류관 만들기 최고 기록 TOP 5
         </div>
         <MyRecordLine rankings={rankings} gameKey="crown" unit="점" />
         {rankings.length > 0 ? (
@@ -1726,7 +1726,7 @@ function DoveFlightGame({ rankings, onSaveScore }) {
 
       <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
         <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-          <Trophy className="w-4 h-4 text-sky-500" /> 성령의 비둘기 최고 기록 TOP 10
+          <Trophy className="w-4 h-4 text-sky-500" /> 성령의 비둘기 최고 기록 TOP 5
         </div>
         <MyRecordLine rankings={rankings} gameKey="dove" unit="점" />
         {rankings.length > 0 ? (
@@ -2070,7 +2070,7 @@ function BabelTowerGame({ rankings, onSaveScore }) {
 
       <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
         <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-          <Trophy className="w-4 h-4 text-amber-500" /> 바벨탑 쌓기 최고 기록 TOP 10
+          <Trophy className="w-4 h-4 text-amber-500" /> 바벨탑 쌓기 최고 기록 TOP 5
         </div>
         <MyRecordLine rankings={rankings} gameKey="babel" unit="층" />
         {rankings.length > 0 ? (
@@ -2737,7 +2737,7 @@ function BlockFitGame({ rankings, onSaveScore }) {
 
       <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
         <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-          <Trophy className="w-4 h-4 text-indigo-500" /> 블록 핏 최고 기록 TOP 10
+          <Trophy className="w-4 h-4 text-indigo-500" /> 블록 핏 최고 기록 TOP 5
         </div>
         <MyRecordLine rankings={rankings} gameKey="block" unit="점" />
         {rankings.length > 0 ? (
@@ -3025,7 +3025,7 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
 
       <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
         <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-          <Trophy className="w-4 h-4 text-emerald-600" /> 말씀 타자 최고 기록 TOP 10
+          <Trophy className="w-4 h-4 text-emerald-600" /> 말씀 타자 최고 기록 TOP 5
         </div>
         <MyRecordLine rankings={rankings} gameKey="typing" unit="점" />
         {rankings.length > 0 ? (
