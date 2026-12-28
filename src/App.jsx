@@ -2847,10 +2847,11 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
       if (typedText[i] !== fullTargetText[i]) totalMistakes++;
     }
 
-    const baseScore = fullTargetText.length * 25;
-    const timePenalty = Math.round(secs * 12);
+    // 타수 기반 점수: 구절 길이와 무관하게 속도와 정확도로만 계산한다.
+    const charsPerMinute = (fullTargetText.length / secs) * 60;
+    const accuracy = Math.max(0, 1 - totalMistakes / Math.max(1, fullTargetText.length));
     const mistakePenalty = totalMistakes * 35;
-    const computedScore = Math.max(50, baseScore - timePenalty - mistakePenalty);
+    const computedScore = Math.max(50, Math.round(charsPerMinute * 5 * accuracy) - mistakePenalty);
 
     setFinalMistakeCount(totalMistakes);
     setFinalSeconds(secs);
