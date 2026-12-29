@@ -3188,7 +3188,9 @@ function GhostRaceGame({ rankings, onSaveScore }) {
   const laneOfGhost = [0, 1, 3, 4];
 
   const liveRows = [
-    ...sorted.map((r) => ({ name: r.name, d: phase === 'ready' ? 0 : raceGhostDist(r, elapsed), me: false })),
+    ...sorted
+      .filter((r) => r.name !== myName)
+      .map((r) => ({ name: r.name, d: phase === 'ready' ? 0 : raceGhostDist(r, elapsed), me: false })),
     { name: myName || '나', d: myDist, me: true }
   ].sort((a, b) => b.d - a.d).slice(0, 10);
   const myLiveRank = liveRows.findIndex((r) => r.me) + 1;
