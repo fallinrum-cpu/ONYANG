@@ -3123,6 +3123,8 @@ function GhostRaceGame({ rankings, onSaveScore }) {
       add(fill);
       fill += 1;
     }
+    // 다른 기록이 없으면 내 최고기록 고스트와 대결한다
+    if (picks.length === 0 && myRankIdx >= 0) picks.push(myRankIdx);
     return picks.slice(0, 4).map((idx) => ({ ...sorted[idx], rank: idx + 1 }));
   })();
 
