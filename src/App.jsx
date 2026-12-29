@@ -3090,6 +3090,7 @@ function GhostRaceGame({ rankings, onSaveScore }) {
   const [myDist, setMyDist] = useState(0);
   const [playerName, setPlayerName] = useState(() => getMyName());
   const [scoreSaved, setScoreSaved] = useState(false);
+  const [rankExpanded, setRankExpanded] = useState(false);
   const startRef = useRef(0);
   const distRef = useRef(0);
   const shownRef = useRef(0);
@@ -3348,7 +3349,7 @@ function GhostRaceGame({ rankings, onSaveScore }) {
         </div>
         {sorted.length > 0 ? (
           <div className="space-y-1.5">
-            {sorted.slice(0, 5).map((r, idx) => (
+            {sorted.slice(0, rankExpanded ? 10 : 5).map((r, idx) => (
               <div key={r.name} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-slate-50">
                 <div className="flex items-center gap-2">
                   <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
@@ -3361,6 +3362,15 @@ function GhostRaceGame({ rankings, onSaveScore }) {
                 <span className="font-bold text-emerald-700">{Number(r.seconds).toFixed(1)}초</span>
               </div>
             ))}
+            {sorted.length > 5 && (
+              <button
+                type="button"
+                onClick={() => setRankExpanded(!rankExpanded)}
+                className="w-full py-1.5 text-[11px] font-bold text-slate-500 hover:text-slate-700"
+              >
+                {rankExpanded ? '접기' : '더보기'}
+              </button>
+            )}
           </div>
         ) : (
           <p className="text-xs text-slate-500">아직 등록된 기록이 없습니다. 첫 번째 1위에 도전해 보세요!</p>
