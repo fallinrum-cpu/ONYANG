@@ -3186,7 +3186,7 @@ function GhostRaceGame({ rankings, onSaveScore }) {
 
   const TRACK_H = 320;
   const PX_PER_M = 4.8;
-  const cam = Math.max(0, Math.min(shownRef.current - 18, RACE_GOAL - 30));
+  const cam = phase === 'ready' ? 0 : Math.max(0, Math.min(shownRef.current - 18, RACE_GOAL - 30));
   const laneOfGhost = [0, 1, 3, 4];
 
   const liveRows = [
@@ -3282,7 +3282,7 @@ function GhostRaceGame({ rankings, onSaveScore }) {
             })}
             <div
               className="absolute text-center"
-              style={{ left: '40%', width: '20%', top: TRACK_H - 98 - (shownRef.current - cam) * PX_PER_M }}
+              style={{ left: '40%', width: '20%', top: TRACK_H - 98 - ((phase === 'ready' ? 0 : shownRef.current) - cam) * PX_PER_M }}
             >
               <span className="inline-block bg-emerald-800 text-white text-[9px] font-extrabold rounded-full px-1.5 py-px whitespace-nowrap">
                 {raceShortName(myName || '나')}
