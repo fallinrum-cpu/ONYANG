@@ -3216,7 +3216,7 @@ function GhostRaceGame({ rankings, onSaveScore }) {
 
       <div className="bg-slate-800 rounded-3xl p-3 space-y-2.5">
         <div className="flex items-center justify-between text-white px-1">
-          <span className="font-extrabold text-sm">🏃 고스트 달리기 100m</span>
+          <span className="font-extrabold text-sm">🏃 푯대를 향해 100m</span>
           <span className="bg-white text-slate-800 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold">
             {(elapsed / 1000).toFixed(1)}초
           </span>
@@ -3347,7 +3347,7 @@ function GhostRaceGame({ rankings, onSaveScore }) {
 
       <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
         <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-          <Trophy className="w-4 h-4 text-amber-500" /> 고스트 달리기 최고 기록 TOP 5
+          <Trophy className="w-4 h-4 text-amber-500" /> 푯대를 향해 최고 기록 TOP 5
         </div>
         {sorted.length > 0 ? (
           <div className="space-y-1.5">
@@ -3474,7 +3474,7 @@ function MiniGameCenter({
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          <span>🏃</span> 달리기
+          <span>🏃</span> 푯대
         </button>
       </div>
 
@@ -7025,7 +7025,7 @@ export default function App() {
                       { label: '🗼 바벨탑 쌓기', field: 'babelRanking' },
                       { label: '🧩 블록핏', field: 'blockRanking' },
                       { label: '⌨️ 말씀 타자', field: 'typingRanking' },
-                      { label: '🏃 고스트 달리기', field: 'raceRanking' }
+                      { label: '🏃 푯대를 향해', field: 'raceRanking' }
                     ].map((game) => (
                       <div key={game.field} className="flex items-center justify-between py-1">
                         <span className="text-xs font-bold text-slate-700">{game.label}</span>
