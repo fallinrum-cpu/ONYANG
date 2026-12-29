@@ -3025,18 +3025,365 @@ function BibleTypingGame({ dailyVerse, rankings, onSaveScore }) {
 // ==========================================
 // 9-F. 게임 5종 통합 컨테이너 화면
 // ==========================================
+// ==========================================
+// 9-F. 게임 6: 🏃 고스트 달리기 (100m 터치 대결)
+// ==========================================
+const RACE_GOAL = 100;
+const RACE_STEP = 0.55;
+const RACE_SHIRTS = ['#b45309', '#0369a1', '#be185d', '#6d28d9'];
+
+function RaceRunnerSvg({ shirt, dim }) {
+  return (
+    <svg className="race-char" width="40" height="46" viewBox="0 0 56 64">
+      <ellipse cx="28" cy="61" rx="15" ry="3" fill="rgba(0,0,0,.22)" />
+      <g className="race-thigh-r" opacity={dim ? 0.55 : 1}>
+        <rect x="23" y="33" width="6.5" height="14" rx="3.25" fill="#1e293b" />
+        <g className="race-shin-r">
+          <rect x="23.5" y="45" width="5.5" height="12" rx="2.75" fill="#e7c39a" />
+          <rect x="23" y="55" width="10" height="4.5" rx="2.25" fill="#e5e7eb" />
+        </g>
+      </g>
+      <g className="race-arm-r" opacity={dim ? 0.55 : 1}>
+        <rect x="25" y="18" width="6" height="12" rx="3" fill={shirt} />
+        <rect x="25.5" y="28" width="5" height="10" rx="2.5" fill="#e7c39a" transform="rotate(-52 28 28)" />
+      </g>
+      <path d="M20 34 L24 15 Q25 12 29 13 L33 15 L30 34 Z" fill={shirt} />
+      <circle cx="33" cy="9" r="7.5" fill="#e7c39a" />
+      <path d="M25.5 9 a7.5 7.5 0 0 1 15 0 l-2.5 1.5 a6 6 0 0 0 -10 -1 z" fill="#1f2937" />
+      <g className="race-thigh-l">
+        <rect x="23" y="33" width="6.5" height="14" rx="3.25" fill="#334155" />
+        <g className="race-shin-l">
+          <rect x="23.5" y="45" width="5.5" height="12" rx="2.75" fill="#e7c39a" />
+          <rect x="23" y="55" width="10" height="4.5" rx="2.25" fill="#f8fafc" />
+        </g>
+      </g>
+      <g className="race-arm-l">
+        <rect x="25" y="18" width="6" height="12" rx="3" fill={shirt} />
+        <rect x="25.5" y="28" width="5" height="10" rx="2.5" fill="#e7c39a" transform="rotate(-52 28 28)" />
+      </g>
+    </svg>
+  );
+}
+
+const raceGhostDist = (record, elapsedMs) => {
+  if (!record) return 0;
+  if (Array.isArray(record.ghost) && record.ghost.length > 0) {
+    let count = 0;
+    for (const t of record.ghost) {
+      if (t <= elapsedMs) count += 1;
+      else break;
+    }
+    return Math.min(RACE_GOAL, count * RACE_STEP);
+  }
+  const totalMs = (record.seconds || 30) * 1000;
+  return Math.min(RACE_GOAL, (elapsedMs / totalMs) * RACE_GOAL);
+};
+
+const raceShortName = (name) => {
+  const parts = String(name || '').trim().split(/\s+/);
+  return parts[parts.length - 1] || name;
+};
+
+function GhostRaceGame({ rankings, onSaveScore }) {
+  const [phase, setPhase] = useState('ready'); // ready | running | finished
+  const [elapsed, setElapsed] = useState(0);
+  const [myDist, setMyDist] = useState(0);
+  const [playerName, setPlayerName] = useState(() => getMyName());
+  const [scoreSaved, setScoreSaved] = useState(false);
+  const startRef = useRef(0);
+  const distRef = useRef(0);
+  const shownRef = useRef(0);
+  const tapTimesRef = useRef([]);
+  const rafRef = useRef(null);
+  const [, setTick] = useState(0);
+
+  const sorted = [...(rankings || [])].sort((a, b) => a.seconds - b.seconds).slice(0, 10);
+  const myName = getMyName();
+  const myRankIdx = myName ? sorted.findIndex((r) => r.name === myName) : -1;
+
+  // 고스트 4명: 1위 + 내 위 2명 + 내 아래 1명 (기록 없으면 1·8·9·10위)
+  const ghostRecords = (() => {
+    const picks = [];
+    const add = (idx) => {
+      if (idx >= 0 && idx < sorted.length && idx !== myRankIdx && !picks.includes(idx)) picks.push(idx);
+    };
+    add(0);
+    if (myRankIdx >= 0) {
+      add(myRankIdx - 1);
+      add(myRankIdx - 2);
+      add(myRankIdx + 1);
+    } else {
+      add(7);
+      add(8);
+      add(9);
+    }
+    let fill = 1;
+    while (picks.length < 4 && fill < sorted.length) {
+      add(fill);
+      fill += 1;
+    }
+    return picks.slice(0, 4).map((idx) => ({ ...sorted[idx], rank: idx + 1 }));
+  })();
+
+  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
+
+  const loop = () => {
+    const t = Date.now() - startRef.current;
+    setElapsed(t);
+    shownRef.current += (distRef.current - shownRef.current) * 0.22;
+    if (Math.abs(distRef.current - shownRef.current) < 0.01) shownRef.current = distRef.current;
+    setTick((v) => v + 1);
+    if (distRef.current >= RACE_GOAL) {
+      setPhase('finished');
+      return;
+    }
+    rafRef.current = requestAnimationFrame(loop);
+  };
+
+  const handleTap = (e) => {
+    e.preventDefault();
+    if (phase === 'finished') return;
+    if (phase === 'ready') {
+      distRef.current = 0;
+      shownRef.current = 0;
+      tapTimesRef.current = [];
+      setMyDist(0);
+      setElapsed(0);
+      setScoreSaved(false);
+      startRef.current = Date.now();
+      setPhase('running');
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = requestAnimationFrame(loop);
+      return;
+    }
+    tapTimesRef.current.push(Date.now() - startRef.current);
+    distRef.current = Math.min(RACE_GOAL, distRef.current + RACE_STEP);
+    setMyDist(distRef.current);
+  };
+
+  const resetGame = () => {
+    cancelAnimationFrame(rafRef.current);
+    distRef.current = 0;
+    shownRef.current = 0;
+    tapTimesRef.current = [];
+    setMyDist(0);
+    setElapsed(0);
+    setScoreSaved(false);
+    setPhase('ready');
+  };
+
+  const handleRecordSubmit = (e) => {
+    e.preventDefault();
+    const name = playerName.trim();
+    if (!name) return;
+    saveMyName(name);
+    onSaveScore(name, elapsed / 1000, tapTimesRef.current);
+    setScoreSaved(true);
+  };
+
+  const TRACK_H = 320;
+  const PX_PER_M = 4.8;
+  const cam = Math.max(0, Math.min(shownRef.current - 18, RACE_GOAL - 30));
+  const laneOfGhost = [0, 1, 3, 4];
+
+  const liveRows = [
+    ...sorted.map((r) => ({ name: r.name, d: phase === 'ready' ? 0 : raceGhostDist(r, elapsed), me: false })),
+    { name: myName || '나', d: myDist, me: true }
+  ].sort((a, b) => b.d - a.d).slice(0, 10);
+  const myLiveRank = liveRows.findIndex((r) => r.me) + 1;
+
+  return (
+    <div className="space-y-3">
+      <style>{`
+        @keyframes raceThighL{0%,100%{transform:rotate(42deg)}50%{transform:rotate(-38deg)}}
+        @keyframes raceThighR{0%,100%{transform:rotate(-38deg)}50%{transform:rotate(42deg)}}
+        @keyframes raceShinL{0%,100%{transform:rotate(8deg)}50%{transform:rotate(78deg)}}
+        @keyframes raceShinR{0%,100%{transform:rotate(78deg)}50%{transform:rotate(8deg)}}
+        @keyframes raceArmL{0%,100%{transform:rotate(-40deg)}50%{transform:rotate(38deg)}}
+        @keyframes raceArmR{0%,100%{transform:rotate(38deg)}50%{transform:rotate(-40deg)}}
+        @keyframes raceBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+        .race-char{animation:raceBob .38s ease-in-out infinite}
+        .race-thigh-l{transform-origin:26px 34px;animation:raceThighL .38s ease-in-out infinite}
+        .race-thigh-r{transform-origin:26px 34px;animation:raceThighR .38s ease-in-out infinite}
+        .race-shin-l{transform-origin:26px 46px;animation:raceShinL .38s ease-in-out infinite}
+        .race-shin-r{transform-origin:26px 46px;animation:raceShinR .38s ease-in-out infinite}
+        .race-arm-l{transform-origin:28px 19px;animation:raceArmL .38s ease-in-out infinite}
+        .race-arm-r{transform-origin:28px 19px;animation:raceArmR .38s ease-in-out infinite}
+      `}</style>
+
+      <div className="bg-slate-800 rounded-3xl p-3 space-y-2.5">
+        <div className="flex items-center justify-between text-white px-1">
+          <span className="font-extrabold text-sm">🏃 고스트 달리기 100m</span>
+          <span className="bg-white text-slate-800 rounded-full px-2.5 py-0.5 text-[11px] font-extrabold">
+            {(elapsed / 1000).toFixed(1)}초
+          </span>
+        </div>
+
+        <div className="flex gap-2">
+          <div
+            className="flex-1 relative rounded-2xl overflow-hidden"
+            style={{ height: TRACK_H, background: 'linear-gradient(180deg,#9a3412,#7c2d12)' }}
+          >
+            <div
+              className="absolute"
+              style={{
+                inset: '-80px 0',
+                background: 'repeating-linear-gradient(180deg,rgba(255,255,255,.05) 0 3px,transparent 3px 46px)',
+                transform: `translateY(${(cam * PX_PER_M) % 46}px)`
+              }}
+            />
+            <div className="absolute inset-0 grid grid-cols-5">
+              {[0, 1, 2, 3, 4].map((lane) => (
+                <div
+                  key={lane}
+                  className={lane < 4 ? 'border-r-2 border-dashed border-white/60' : ''}
+                  style={lane === 2 ? { background: 'rgba(5,150,105,.22)' } : undefined}
+                />
+              ))}
+            </div>
+            {Array.from({ length: 11 }, (_, i) => i * 10).map((m) => {
+              const y = TRACK_H - 30 - (m - cam) * PX_PER_M;
+              if (y < 0 || y > TRACK_H) return null;
+              const fin = m === RACE_GOAL;
+              return (
+                <React.Fragment key={m}>
+                  <div
+                    className="absolute left-0 right-0"
+                    style={{ top: y, borderTop: `${fin ? 8 : 2}px solid ${fin ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.45)'}` }}
+                  />
+                  <span className="absolute right-1.5 text-[10px] font-bold text-white/90" style={{ top: y - 18 }}>
+                    {fin ? '결승' : `${m}m`}
+                  </span>
+                </React.Fragment>
+              );
+            })}
+            {ghostRecords.map((record, i) => {
+              const d = phase === 'ready' ? 0 : raceGhostDist(record, elapsed);
+              const y = TRACK_H - 92 - (d - cam) * PX_PER_M;
+              if (y < -90 || y > TRACK_H + 10) return null;
+              return (
+                <div
+                  key={record.name}
+                  className="absolute text-center"
+                  style={{ left: `${laneOfGhost[i] * 20}%`, width: '20%', top: y }}
+                >
+                  <span className="inline-block bg-slate-600 text-white text-[9px] font-bold rounded-full px-1.5 py-px whitespace-nowrap">
+                    {record.rank}위 {raceShortName(record.name)}
+                  </span>
+                  <br />
+                  <RaceRunnerSvg shirt={RACE_SHIRTS[i % RACE_SHIRTS.length]} dim />
+                </div>
+              );
+            })}
+            <div
+              className="absolute text-center"
+              style={{ left: '40%', width: '20%', top: TRACK_H - 98 - (shownRef.current - cam) * PX_PER_M }}
+            >
+              <span className="inline-block bg-emerald-800 text-white text-[9px] font-extrabold rounded-full px-1.5 py-px whitespace-nowrap">
+                {raceShortName(myName || '나')}
+              </span>
+              <br />
+              <RaceRunnerSvg shirt="#047857" />
+            </div>
+          </div>
+
+          <div className="w-[58px] shrink-0 bg-white/10 rounded-2xl px-1.5 py-2 text-white text-[10px]">
+            <div className="grid gap-[7px]">
+              {liveRows.map((row, idx) => (
+                <div key={`${row.name}-${idx}`} className={row.me ? 'text-emerald-300 font-extrabold' : ''}>
+                  {idx + 1} {raceShortName(row.name)}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {phase !== 'finished' ? (
+          <button
+            type="button"
+            onPointerDown={handleTap}
+            className="w-full py-4 rounded-2xl bg-emerald-800 text-white font-extrabold text-base touch-manipulation select-none"
+            style={{ WebkitUserSelect: 'none' }}
+          >
+            {phase === 'ready' ? '시작!' : '빠르게 터치!'}
+          </button>
+        ) : (
+          <div className="bg-white rounded-2xl p-4 text-center space-y-2.5">
+            <div className="text-lg font-extrabold text-slate-900">
+              🏁 {(elapsed / 1000).toFixed(1)}초 · {myLiveRank}위
+            </div>
+            {!scoreSaved ? (
+              <form onSubmit={handleRecordSubmit} className="space-y-2">
+                <input
+                  type="text"
+                  required
+                  placeholder="학년 이름"
+                  value={playerName}
+                  onChange={(e) => setPlayerName(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-center font-bold focus:outline-none focus:border-emerald-500"
+                />
+                <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">
+                  🏆 명예의 전당 등록하기
+                </button>
+              </form>
+            ) : (
+              <p className="text-xs font-bold text-emerald-700 bg-emerald-50 py-2.5 rounded-xl">
+                ✨ {playerName} 친구의 기록이 등록되었습니다!
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={resetGame}
+              className="w-full py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200"
+            >
+              다시 도전하기
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-white space-y-2">
+        <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+          <Trophy className="w-4 h-4 text-amber-500" /> 고스트 달리기 최고 기록 TOP 5
+        </div>
+        {sorted.length > 0 ? (
+          <div className="space-y-1.5">
+            {sorted.slice(0, 5).map((r, idx) => (
+              <div key={r.name} className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-slate-50">
+                <div className="flex items-center gap-2">
+                  <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                    idx === 0 ? 'bg-amber-400 text-white' : idx === 1 ? 'bg-slate-400 text-white' : idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-200 text-slate-600'
+                  }`}>
+                    {idx + 1}
+                  </span>
+                  <span className="font-bold text-slate-800">{r.name}</span>
+                </div>
+                <span className="font-bold text-emerald-700">{Number(r.seconds).toFixed(1)}초</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-slate-500">아직 등록된 기록이 없습니다. 첫 번째 1위에 도전해 보세요!</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function MiniGameCenter({
   crownRankings,
   doveRankings,
   babelRankings,
   blockRankings,
   typingRankings,
+  raceRankings,
   dailyVerse,
   onSaveCrown,
   onSaveDove,
   onSaveBabel,
   onSaveBlock,
   onSaveTyping,
+  onSaveRace,
   onBack
 }) {
   const [selectedGame, setSelectedGame] = useState('crown');
@@ -3056,7 +3403,7 @@ function MiniGameCenter({
         </span>
       </div>
 
-      <div className="grid grid-cols-5 gap-1 bg-white/85 backdrop-blur-md p-1.5 rounded-2xl border border-white shadow-2xs">
+      <div className="grid grid-cols-6 gap-1 bg-white/85 backdrop-blur-md p-1.5 rounded-2xl border border-white shadow-2xs">
         <button
           onClick={() => setSelectedGame('crown')}
           className={`py-2 px-0.5 rounded-xl text-[10px] font-bold transition flex flex-col items-center justify-center gap-0.5 ${
@@ -3107,6 +3454,16 @@ function MiniGameCenter({
         >
           <span>⌨️</span> 타자
         </button>
+        <button
+          onClick={() => setSelectedGame('race')}
+          className={`py-2 px-0.5 rounded-xl text-[10px] font-bold transition flex flex-col items-center justify-center gap-0.5 ${
+            selectedGame === 'race'
+              ? 'bg-emerald-800 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-100'
+          }`}
+        >
+          <span>🏃</span> 달리기
+        </button>
       </div>
 
       {selectedGame === 'crown' && (
@@ -3123,6 +3480,9 @@ function MiniGameCenter({
       )}
       {selectedGame === 'typing' && (
         <BibleTypingGame dailyVerse={dailyVerse} rankings={typingRankings} onSaveScore={onSaveTyping} />
+      )}
+      {selectedGame === 'race' && (
+        <GhostRaceGame rankings={raceRankings} onSaveScore={onSaveRace} />
       )}
     </div>
   );
@@ -3807,6 +4167,24 @@ export default function App() {
   const handleSaveBabelScore = (name, newScore) => saveRankingScore('babelRanking', publicData.babelRanking, name, newScore);
   const handleSaveBlockScore = (name, newScore) => saveRankingScore('blockRanking', publicData.blockRanking, name, newScore);
   const handleSaveTypingScore = (name, newScore, seconds) => saveRankingScore('typingRanking', publicData.typingRanking, name, newScore, { seconds });
+
+  // 고스트 달리기 기록은 typingData 안에 저장한다 (보안 규칙 허용 항목 재사용)
+  const handleSaveRaceScore = (name, seconds, ghost) => {
+    const current = publicData.typingData?.raceRanking || [];
+    const bestByName = new Map();
+    current.forEach((r) => {
+      if (!bestByName.has(r.name) || r.seconds < bestByName.get(r.name).seconds) bestByName.set(r.name, r);
+    });
+    const existing = bestByName.get(name);
+    if (existing && seconds >= existing.seconds) {
+      alert('아쉽다! 내 최고기록보다 느려서 순위는 그대로예요.');
+      return;
+    }
+    bestByName.set(name, { name, seconds: Math.round(seconds * 10) / 10, ghost });
+    const updated = Array.from(bestByName.values()).sort((a, b) => a.seconds - b.seconds).slice(0, 10);
+    syncPublicData({ typingData: { ...publicData.typingData, raceRanking: updated } });
+    alert(existing ? '새 최고기록! 순위가 업데이트됐어요.' : '명예의 전당에 등록됐어요!');
+  };
 
   const handlePinSubmit = async (e) => {
     e.preventDefault();
@@ -4842,7 +5220,7 @@ export default function App() {
                   </div>
                   <div>
                     <div className="text-sm font-bold">오늘은 누가 1등?</div>
-                    <div className="text-[11px] text-white/80">미니게임 5종 · 명예의 전당 도전</div>
+                    <div className="text-[11px] text-white/80">미니게임 6종 · 명예의 전당 도전</div>
                   </div>
                 </div>
                 <span className={`text-xs bg-white ${currentSeason.accentText} px-3 py-1.5 rounded-full font-bold shrink-0`}>
@@ -4859,12 +5237,14 @@ export default function App() {
               babelRankings={publicData.babelRanking || []}
               blockRankings={publicData.blockRanking || []}
               typingRankings={publicData.typingRanking || []}
+              raceRankings={publicData.typingData?.raceRanking || []}
               dailyVerse={todayVerse}
               onSaveCrown={handleSaveCrownScore}
               onSaveDove={handleSaveDoveScore}
               onSaveBabel={handleSaveBabelScore}
               onSaveBlock={handleSaveBlockScore}
               onSaveTyping={handleSaveTypingScore}
+              onSaveRace={handleSaveRaceScore}
               onBack={handleGoBack}
             />
           )}
@@ -6632,7 +7012,8 @@ export default function App() {
                       { label: '🕊️ 성령의 비둘기', field: 'doveRanking' },
                       { label: '🗼 바벨탑 쌓기', field: 'babelRanking' },
                       { label: '🧩 블록핏', field: 'blockRanking' },
-                      { label: '⌨️ 말씀 타자', field: 'typingRanking' }
+                      { label: '⌨️ 말씀 타자', field: 'typingRanking' },
+                      { label: '🏃 고스트 달리기', field: 'raceRanking' }
                     ].map((game) => (
                       <div key={game.field} className="flex items-center justify-between py-1">
                         <span className="text-xs font-bold text-slate-700">{game.label}</span>
@@ -6640,7 +7021,11 @@ export default function App() {
                           type="button"
                           onClick={() => {
                             if (window.confirm(`${game.label} 순위를 초기화할까요?`)) {
-                              syncPublicData({ [game.field]: [] });
+                              if (game.field === 'raceRanking') {
+                                syncPublicData({ typingData: { ...publicData.typingData, raceRanking: [] } });
+                              } else {
+                                syncPublicData({ [game.field]: [] });
+                              }
                             }
                           }}
                           className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200"
