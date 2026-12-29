@@ -1566,27 +1566,9 @@ function DoveFlightGame({ rankings, onSaveScore }) {
       ctx.rotate(tilt);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      // 연말(2026-12-31까지)만 산타+루돌프, 이후 자동으로 비둘기로 복귀
-      const isChristmasWeek = Date.now() <= new Date('2026-12-31T23:59:59+09:00').getTime();
-      if (isChristmasWeek) {
-        // 루돌프 (앞에서 끌고 감, 오른쪽을 보게 뒤집기)
-        ctx.save();
-        ctx.translate(20, 2);
-        ctx.scale(-1, 1);
-        ctx.font = '26px sans-serif';
-        ctx.fillText('🦌', 0, 0);
-        ctx.restore();
-        // 산타
-        ctx.font = '26px sans-serif';
-        ctx.fillText('🎅', -14, 0);
-        // 어깨에 멘 선물
-        ctx.font = '16px sans-serif';
-        ctx.fillText('🎁', -26, -13);
-      } else {
-        ctx.scale(-1, 1);
-        ctx.font = '26px sans-serif';
-        ctx.fillText('🕊️', 0, 0);
-      }
+      ctx.scale(-1, 1);
+      ctx.font = '26px sans-serif';
+      ctx.fillText('🕊️', 0, 0);
       ctx.restore();
 
       animId = requestAnimationFrame(loop);
