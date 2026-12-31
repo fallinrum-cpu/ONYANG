@@ -581,6 +581,8 @@ const getNowTimeStr = () => {
 
 const getLatestSundayStr = () => {
   const now = new Date();
+  // 2027 학년 이동 직후에는 지난 주일(2026-12-27)과 혼동되지 않도록 첫 출석일을 2027-01-03으로 고정
+  if (now < new Date(2027, 0, 3)) return '2027-01-03';
   const sun = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
   return `${sun.getFullYear()}-${String(sun.getMonth() + 1).padStart(2, '0')}-${String(sun.getDate()).padStart(2, '0')}`;
 };
