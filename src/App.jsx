@@ -5002,6 +5002,17 @@ export default function App() {
           animation-iteration-count: infinite;
           will-change: transform;
         }
+        @keyframes dyeDrift {
+          from { transform: translate(0, 0) scale(1); }
+          to { transform: translate(26px, 12px) scale(1.18); }
+        }
+        .dye-blob {
+          position: absolute;
+          border-radius: 9999px;
+          filter: blur(28px);
+          animation: dyeDrift 9s ease-in-out infinite alternate;
+          pointer-events: none;
+        }
       `}</style>
 
       <SeasonEffectOverlay type={currentSeason.effect} />
@@ -5041,25 +5052,28 @@ export default function App() {
 
           {activeTab === 'home' && (
             <>
-              <div className={`rounded-3xl p-5 text-white ${currentSeason.accentBg} relative overflow-hidden transition-all duration-500`}>
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs">
-                    2026 청소년부 표어
+              <div className="rounded-3xl p-5 text-indigo-950 relative overflow-hidden transition-all duration-500" style={{ background: 'linear-gradient(120deg, #eef2ff, #f5f3ff 55%, #fdf2f8)' }}>
+                <div className="dye-blob" style={{ width: 190, height: 190, background: '#a78bfa', opacity: 0.55, right: -40, top: -70 }} />
+                <div className="dye-blob" style={{ width: 150, height: 150, background: '#f9a8d4', opacity: 0.55, right: 60, bottom: -90, animationDelay: '-4s' }} />
+                <div className="dye-blob" style={{ width: 110, height: 110, background: '#93c5fd', opacity: 0.5, left: -30, bottom: -60, animationDelay: '-2s' }} />
+                <div className="flex items-center justify-between mb-3 relative z-10">
+                  <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-violet-900/10 text-violet-900 backdrop-blur-xs">
+                    2027 청소년부 표어
                   </span>
                   <button
                     onClick={handleSeasonClick}
                     title={canChangeSeason ? "클릭하여 교회력 절기 변경" : "교역자·교사·임원 전용 절기 설정"}
-                    className={`text-[11px] font-bold px-3 py-1 rounded-full border backdrop-blur-xs transition ${currentSeason.badgeBg}`}
+                    className="text-[11px] font-bold px-3 py-1 rounded-full border border-violet-900/25 bg-white/55 text-violet-900 backdrop-blur-xs transition"
                   >
                     {getSeasonWeekLabel(currentSeasonKey)}
                   </button>
                 </div>
 
-                <h1 className="text-[22px] sm:text-2xl font-bold tracking-tight whitespace-nowrap mb-1.5">
-                  함께 지어져 가는 청소년부
+                <h1 className="text-[22px] sm:text-2xl font-bold tracking-tight whitespace-nowrap mb-1.5 relative z-10">
+                  예수로 물들어가는 청소년부
                 </h1>
-                <p className="text-xs text-white/90 leading-relaxed">
-                  "그리스도 예수 안에서 함께 지어져 가느니라" (엡 2:22)
+                <p className="text-xs text-indigo-950/80 leading-relaxed relative z-10">
+                  "그와 같은 형상으로 변화하여 영광에서 영광에 이르니" (고후 3:18)
                 </p>
               </div>
 
