@@ -5052,29 +5052,32 @@ export default function App() {
 
           {activeTab === 'home' && (
             <>
-              <div className="rounded-3xl p-5 text-indigo-950 relative overflow-hidden transition-all duration-500" style={{ background: 'linear-gradient(120deg, #eef2ff, #f5f3ff 55%, #fdf2f8)' }}>
-                <div className="dye-blob" style={{ width: 190, height: 190, background: '#a78bfa', opacity: 0.55, right: -40, top: -70 }} />
-                <div className="dye-blob" style={{ width: 150, height: 150, background: '#f9a8d4', opacity: 0.55, right: 60, bottom: -90, animationDelay: '-4s' }} />
-                <div className="dye-blob" style={{ width: 110, height: 110, background: '#93c5fd', opacity: 0.5, left: -30, bottom: -60, animationDelay: '-2s' }} />
+              <div className="rounded-3xl p-5 text-white relative overflow-hidden min-h-[172px] flex flex-col justify-between transition-all duration-500" style={{ backgroundImage: "url('https://res.cloudinary.com/epaiyax7/image/upload/v1798763132/hc9hrukiaidsmlvg4ykc.jpg')", backgroundSize: 'cover', backgroundPosition: 'center' }}>
+                <div className="absolute inset-0" style={{ background: 'rgba(20,16,60,0.42)' }} />
+                <div className="dye-blob" style={{ width: 190, height: 190, background: '#7c3aed', opacity: 0.65, right: -40, top: -70 }} />
+                <div className="dye-blob" style={{ width: 150, height: 150, background: '#db2777', opacity: 0.6, right: 60, bottom: -90, animationDelay: '-4s' }} />
+                <div className="dye-blob" style={{ width: 110, height: 110, background: '#2563eb', opacity: 0.55, left: -30, bottom: -60, animationDelay: '-2s' }} />
                 <div className="flex items-center justify-between mb-3 relative z-10">
-                  <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-violet-900/10 text-violet-900 backdrop-blur-xs">
+                  <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-white/25 text-white backdrop-blur-xs">
                     2027 청소년부 표어
                   </span>
                   <button
                     onClick={handleSeasonClick}
                     title={canChangeSeason ? "클릭하여 교회력 절기 변경" : "교역자·교사·임원 전용 절기 설정"}
-                    className="text-[11px] font-bold px-3 py-1 rounded-full border border-violet-900/25 bg-white/55 text-violet-900 backdrop-blur-xs transition"
+                    className="text-[11px] font-bold px-3 py-1 rounded-full border border-white/35 bg-black/25 text-white backdrop-blur-xs transition"
                   >
                     {getSeasonWeekLabel(currentSeasonKey)}
                   </button>
                 </div>
 
-                <h1 className="text-[22px] sm:text-2xl font-bold tracking-tight whitespace-nowrap mb-1.5 relative z-10">
+                <div className="relative z-10 mt-10">
+                <h1 className="text-[22px] sm:text-2xl font-bold tracking-tight whitespace-nowrap mb-1.5">
                   예수로 물들어가는 청소년부
                 </h1>
-                <p className="text-xs text-indigo-950/80 leading-relaxed relative z-10">
+                <p className="text-xs text-white/90 leading-relaxed relative z-10">
                   "그와 같은 형상으로 변화하여 영광에서 영광에 이르니" (고후 3:18)
                 </p>
+                </div>
               </div>
 
               {noticeData.active && noticeData.title && (
