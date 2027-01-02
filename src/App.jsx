@@ -4523,7 +4523,8 @@ export default function App() {
       parentPhone: !stu.parentPhone || stu.parentPhone === '-' ? '' : stu.parentPhone,
       isLongAbsent: getFixedStatus(stu) === 'long_absent',
       fixedStatus: getFixedStatus(stu),
-      isNew: !!stu.isNew
+      isNew: !!stu.isNew,
+      newFriendWeekBase: Number(stu.newFriendWeekBase) || 0
     });
   };
 
@@ -4542,7 +4543,8 @@ export default function App() {
             parentPhone: editStudentForm.parentPhone.trim() || '-',
             isLongAbsent: editStudentForm.fixedStatus === 'long_absent',
             fixedStatus: editStudentForm.fixedStatus || '',
-            isNew: !!editStudentForm.isNew
+            isNew: !!editStudentForm.isNew,
+            newFriendWeekBase: Math.max(0, Number(editStudentForm.newFriendWeekBase) || 0)
           }
         : s
     );
@@ -4775,12 +4777,13 @@ export default function App() {
     alert(`총 ${formattedQuestions.length}문제의 새 설교 퀴즈가 등록되었으며 완료자 명단이 초기화되었습니다!`);
   };
 
-  const newFriendWeeks = (studentId) =>
+  // 표시 주차 = 출석 기록 수 + newFriendWeekBase (기록에 없는 지난 출석 보정, 없으면 0)
+  const newFriendWeeks = (stu) =>
     Object.values(privateData.attendanceRecords).filter(
-      (day) => day[studentId]?.status === 'present' || day[studentId]?.status === 'second'
-    ).length;
-  const newFriendLabel = (studentId) => {
-    const weeks = newFriendWeeks(studentId);
+      (day) => day[stu.id]?.status === 'present' || day[stu.id]?.status === 'second'
+    ).length + (Number(stu.newFriendWeekBase) || 0);
+  const newFriendLabel = (stu) => {
+    const weeks = newFriendWeeks(stu);
     return weeks >= 4 ? `새친구 ${weeks}주차 · 정식 등록` : `새친구 ${Math.max(weeks, 1)}주차`;
   };
 
@@ -6306,7 +6309,7 @@ export default function App() {
                             <div className="flex items-center justify-between">
                               <div className="font-bold text-sm text-slate-900">{stu.name}
                                 {getFixedStatus(stu) === 'long_absent' && <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-100 rounded-full px-1.5 py-0.5 align-middle">장결</span>}
-                                {stu.isNew && <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">{newFriendLabel(stu.id)}</span>}
+                                {stu.isNew && <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">{newFriendLabel(stu)}</span>}
                               </div>
                               <div className="flex items-center gap-2 text-[11px] text-slate-500">
                                 <span className="flex items-center gap-1"><Cake className="w-3 h-3 text-rose-400" /> {stu.birth}</span>
@@ -6529,6 +6532,14 @@ export default function App() {
                                   className="w-4 h-4 accent-sky-600" />
                                 새친구 (정착하면 체크를 풀어주세요)
                               </label>
+                              {!!editStudentForm.isNew && (
+                                <label className="flex items-center gap-2 text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-2">
+                                  새친구 주차 보정 (기록에 없는 지난 출석 수)
+                                  <input type="number" min="0" value={editStudentForm.newFriendWeekBase ?? 0}
+                                    onChange={(e) => setEditStudentForm({ ...editStudentForm, newFriendWeekBase: e.target.value })}
+                                    className="w-16 px-2 py-1 rounded-lg border border-slate-300 text-xs bg-white" />
+                                </label>
+                              )}
                               <div className="flex justify-end gap-1.5">
                                 <button
                                   type="button"
@@ -6554,7 +6565,7 @@ export default function App() {
                                     <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-100 rounded-full px-1.5 py-0.5 align-middle">장결</span>
                                   )}
                                   {stu.isNew && (
-                                    <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">{newFriendLabel(stu.id)}</span>
+                                    <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">{newFriendLabel(stu)}</span>
                                   )}
                                   {stu.school && stu.school !== '-' && (
                                     <span className="ml-1.5 text-[10px] font-bold text-emerald-700 bg-emerald-100 rounded-full px-1.5 py-0.5 align-middle">{stu.school}</span>
