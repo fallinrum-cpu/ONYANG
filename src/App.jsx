@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { initializeApp } from 'firebase/app';
-import { getFirestore, doc, onSnapshot, setDoc, getDoc } from 'firebase/firestore';
+import { getFirestore, doc, onSnapshot, setDoc, getDoc, updateDoc, FieldPath } from 'firebase/firestore';
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'firebase/auth';
 import {
   Music, Calendar, BookOpen, Image as ImageIcon, Heart, Youtube, Instagram,
@@ -4431,28 +4431,38 @@ export default function App() {
     saveCalendarEvents(getCalendarEvents().filter((e) => e.id !== ev.id));
   };
 
+  // 출석 기록은 해당 학생 한 명분만 필드 단위로 저장한다.
+  // 전체 attendanceRecords를 통째로 쓰면, 열어둔 옛 화면 상태가
+  // 다른 기기/서버에서 바뀐 기록을 덮어써 버린다.
+  const saveStudentRecord = async (studentId, record) => {
+    if (!authRoles.admin) return;
+    setPrivateData((prev) => ({
+      ...prev,
+      attendanceRecords: {
+        ...prev.attendanceRecords,
+        [selectedDate]: { ...(prev.attendanceRecords[selectedDate] || {}), [studentId]: record }
+      }
+    }));
+    try {
+      await updateDoc(PRIVATE_DOC_REF, new FieldPath('attendanceRecords', selectedDate, studentId), record);
+    } catch (err) {
+      console.error("출석 저장 실패:", err);
+      alert("출석 저장에 실패했습니다. 인터넷 연결을 확인해 주세요.");
+    }
+  };
+
   const setStudentAttendance = (studentId, status) => {
     const dayRecord = privateData.attendanceRecords[selectedDate] || {};
     const prevStudentRec = dayRecord[studentId] || { status: '', reason: '' };
     // 같은 버튼을 다시 누르면 체크 해제 (미체크 상태로 복귀)
     const nextStatus = prevStudentRec.status === status ? '' : status;
-    syncPrivateData({
-      attendanceRecords: {
-        ...privateData.attendanceRecords,
-        [selectedDate]: { ...dayRecord, [studentId]: { ...prevStudentRec, status: nextStatus } }
-      }
-    });
+    saveStudentRecord(studentId, { ...prevStudentRec, status: nextStatus });
   };
 
   const setStudentNote = (studentId, noteText) => {
     const dayRecord = privateData.attendanceRecords[selectedDate] || {};
     const prevStudentRec = dayRecord[studentId] || { status: '', reason: '' };
-    syncPrivateData({
-      attendanceRecords: {
-        ...privateData.attendanceRecords,
-        [selectedDate]: { ...dayRecord, [studentId]: { ...prevStudentRec, reason: noteText } }
-      }
-    });
+    saveStudentRecord(studentId, { ...prevStudentRec, reason: noteText });
   };
 
   const handleAddNewFriend = (e) => {
@@ -6296,7 +6306,6 @@ export default function App() {
                             <div className="flex items-center justify-between">
                               <div className="font-bold text-sm text-slate-900">{stu.name}
                                 {getFixedStatus(stu) === 'long_absent' && <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-100 rounded-full px-1.5 py-0.5 align-middle">장결</span>}
-                                {getFixedStatus(stu) === 'second' && <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">2부 고정</span>}
                                 {stu.isNew && <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">{newFriendLabel(stu.id)}</span>}
                               </div>
                               <div className="flex items-center gap-2 text-[11px] text-slate-500">
@@ -6543,9 +6552,6 @@ export default function App() {
                                 <div className="text-sm font-bold text-slate-800">{stu.name}
                                   {getFixedStatus(stu) === 'long_absent' && (
                                     <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-100 rounded-full px-1.5 py-0.5 align-middle">장결</span>
-                                  )}
-                                  {getFixedStatus(stu) === 'second' && (
-                                    <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">2부 고정</span>
                                   )}
                                   {stu.isNew && (
                                     <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">{newFriendLabel(stu.id)}</span>
