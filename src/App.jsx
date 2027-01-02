@@ -579,6 +579,10 @@ const getNowTimeStr = () => {
   return `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 };
 
+// 고정 출석 상태: fixedStatus('second'|'long_absent')가 있으면 기록이 없는 주도 그 상태로 표시.
+// 옛 장결 고정(isLongAbsent)도 같은 방식으로 취급한다.
+const getFixedStatus = (stu) => stu?.fixedStatus || (stu?.isLongAbsent ? 'long_absent' : '');
+
 const getLatestSundayStr = () => {
   const now = new Date();
   // 2027 학년 이동 직후에는 지난 주일(2026-12-27)과 혼동되지 않도록 첫 출석일을 2027-01-03으로 고정
@@ -3573,7 +3577,7 @@ export default function App() {
   const [newFriendClassId, setNewFriendClassId] = useState('m1');
   const [newStudent, setNewStudent] = useState({ name: '', birth: '', phone: '', school: '', parentName: '', parentPhone: '' });
   const [editingStudentId, setEditingStudentId] = useState(null);
-  const [editStudentForm, setEditStudentForm] = useState({ name: '', birth: '', phone: '', school: '', parentName: '', parentPhone: '', isLongAbsent: false });
+  const [editStudentForm, setEditStudentForm] = useState({ name: '', birth: '', phone: '', school: '', parentName: '', parentPhone: '', isLongAbsent: false, fixedStatus: '' });
   const [editingTeacher, setEditingTeacher] = useState(false);
   const [teacherNameInput, setTeacherNameInput] = useState('');
 
@@ -4507,7 +4511,8 @@ export default function App() {
       school: !stu.school || stu.school === '-' ? '' : stu.school,
       parentName: !stu.parentName || stu.parentName === '-' ? '' : stu.parentName,
       parentPhone: !stu.parentPhone || stu.parentPhone === '-' ? '' : stu.parentPhone,
-      isLongAbsent: !!stu.isLongAbsent,
+      isLongAbsent: getFixedStatus(stu) === 'long_absent',
+      fixedStatus: getFixedStatus(stu),
       isNew: !!stu.isNew
     });
   };
@@ -4525,7 +4530,8 @@ export default function App() {
             school: editStudentForm.school.trim() || '-',
             parentName: editStudentForm.parentName.trim() || '-',
             parentPhone: editStudentForm.parentPhone.trim() || '-',
-            isLongAbsent: !!editStudentForm.isLongAbsent,
+            isLongAbsent: editStudentForm.fixedStatus === 'long_absent',
+            fixedStatus: editStudentForm.fixedStatus || '',
             isNew: !!editStudentForm.isNew
           }
         : s
@@ -4779,7 +4785,7 @@ export default function App() {
     let longAbsentCount = 0;
 
     allStudents.forEach((stu) => {
-      const st = dayRec[stu.id]?.status || (stu.isLongAbsent ? 'long_absent' : '');
+      const st = dayRec[stu.id]?.status || getFixedStatus(stu);
       if (st === 'present') presentOnly++;
       else if (st === 'second') secondOnly++;
       else if (st === 'long_absent') longAbsentCount++;
@@ -6198,9 +6204,10 @@ export default function App() {
                       const cls = privateData.classes[classId];
                       if (!cls) return null;
                       const dayRec = privateData.attendanceRecords[selectedDate] || {};
-                      const presentCnt = cls.students.filter(
-                        (s) => dayRec[s.id]?.status === 'present' || dayRec[s.id]?.status === 'second'
-                      ).length;
+                      const presentCnt = cls.students.filter((s) => {
+                        const st = dayRec[s.id]?.status || getFixedStatus(s);
+                        return st === 'present' || st === 'second';
+                      }).length;
 
                       return (
                         <button
@@ -6282,13 +6289,14 @@ export default function App() {
                   <div className="space-y-2.5">
                     {[...privateData.classes[selectedClassId].students].sort((a, b) => (!!a.isLongAbsent - !!b.isLongAbsent) || a.name.localeCompare(b.name, 'ko')).map((stu) => {
                       const rawRec = privateData.attendanceRecords[selectedDate]?.[stu.id];
-                      const rec = rawRec?.status ? rawRec : { status: stu.isLongAbsent ? 'long_absent' : '', reason: rawRec?.reason || '' };
+                      const rec = rawRec?.status ? rawRec : { status: getFixedStatus(stu), reason: rawRec?.reason || '' };
                       return (
                         <div key={stu.id} className={`p-3.5 rounded-2xl space-y-2.5 shadow-2xs ${stu.isNew ? 'bg-sky-50 border-2 border-sky-300' : 'bg-white/95 border border-white'}`}>
                           <div className="flex flex-col gap-2">
                             <div className="flex items-center justify-between">
                               <div className="font-bold text-sm text-slate-900">{stu.name}
-                                {stu.isLongAbsent && <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-100 rounded-full px-1.5 py-0.5 align-middle">장결</span>}
+                                {getFixedStatus(stu) === 'long_absent' && <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-100 rounded-full px-1.5 py-0.5 align-middle">장결</span>}
+                                {getFixedStatus(stu) === 'second' && <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">2부 고정</span>}
                                 {stu.isNew && <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">{newFriendLabel(stu.id)}</span>}
                               </div>
                               <div className="flex items-center gap-2 text-[11px] text-slate-500">
@@ -6495,10 +6503,16 @@ export default function App() {
                                   className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
                               </div>
                               <label className="flex items-center gap-2 text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-2 cursor-pointer">
-                                <input type="checkbox" checked={!!editStudentForm.isLongAbsent}
-                                  onChange={(e) => setEditStudentForm({ ...editStudentForm, isLongAbsent: e.target.checked })}
+                                <input type="checkbox" checked={editStudentForm.fixedStatus === 'long_absent'}
+                                  onChange={(e) => setEditStudentForm({ ...editStudentForm, fixedStatus: e.target.checked ? 'long_absent' : '' })}
                                   className="w-4 h-4 accent-amber-600" />
                                 장결자로 고정 (매주 장결로 표시, 출석한 주만 출석 체크)
+                              </label>
+                              <label className="flex items-center gap-2 text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-2 cursor-pointer">
+                                <input type="checkbox" checked={editStudentForm.fixedStatus === 'second'}
+                                  onChange={(e) => setEditStudentForm({ ...editStudentForm, fixedStatus: e.target.checked ? 'second' : '' })}
+                                  className="w-4 h-4 accent-sky-600" />
+                                2부예배로 고정 (매주 2부예배로 표시, 다른 주는 버튼으로 변경)
                               </label>
                               <label className="flex items-center gap-2 text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-2 cursor-pointer">
                                 <input type="checkbox" checked={!!editStudentForm.isNew}
@@ -6527,8 +6541,11 @@ export default function App() {
                             <div className="flex items-center justify-between">
                               <div>
                                 <div className="text-sm font-bold text-slate-800">{stu.name}
-                                  {stu.isLongAbsent && (
+                                  {getFixedStatus(stu) === 'long_absent' && (
                                     <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-100 rounded-full px-1.5 py-0.5 align-middle">장결</span>
+                                  )}
+                                  {getFixedStatus(stu) === 'second' && (
+                                    <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">2부 고정</span>
                                   )}
                                   {stu.isNew && (
                                     <span className="ml-1.5 text-[10px] font-bold text-sky-700 bg-sky-100 rounded-full px-1.5 py-0.5 align-middle">{newFriendLabel(stu.id)}</span>
