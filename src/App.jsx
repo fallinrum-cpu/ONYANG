@@ -4430,10 +4430,12 @@ export default function App() {
   const setStudentAttendance = (studentId, status) => {
     const dayRecord = privateData.attendanceRecords[selectedDate] || {};
     const prevStudentRec = dayRecord[studentId] || { status: '', reason: '' };
+    // 같은 버튼을 다시 누르면 체크 해제 (미체크 상태로 복귀)
+    const nextStatus = prevStudentRec.status === status ? '' : status;
     syncPrivateData({
       attendanceRecords: {
         ...privateData.attendanceRecords,
-        [selectedDate]: { ...dayRecord, [studentId]: { ...prevStudentRec, status } }
+        [selectedDate]: { ...dayRecord, [studentId]: { ...prevStudentRec, status: nextStatus } }
       }
     });
   };
@@ -5907,7 +5909,17 @@ export default function App() {
                             <button
                               type="button"
                               key={oIdx}
-                              onClick={() => !quizSubmitted && setQuizAnswers({ ...quizAnswers, [qIdx]: oIdx })}
+                              onClick={() => {
+                                if (quizSubmitted) return;
+                                // 같은 보기를 다시 누르면 선택 해제
+                                if (quizAnswers[qIdx] === oIdx) {
+                                  const next = { ...quizAnswers };
+                                  delete next[qIdx];
+                                  setQuizAnswers(next);
+                                } else {
+                                  setQuizAnswers({ ...quizAnswers, [qIdx]: oIdx });
+                                }
+                              }}
                               className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs transition ${btnStyle}`}
                             >
                               {oIdx + 1}. {opt}
